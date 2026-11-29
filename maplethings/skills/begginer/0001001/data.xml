@@ -1,0 +1,155 @@
+<i name="0001001">
+<i name="icon">
+<i name="origin">
+<i name="x" value="0"/>
+<i name="y" value="32"/>
+</i>
+<i name="z" value="0"/>
+<i name="image" value="0001001.icon.png"/>
+</i>
+<i name="iconMouseOver">
+<i name="origin">
+<i name="x" value="0"/>
+<i name="y" value="32"/>
+</i>
+<i name="z" value="0"/>
+<i name="image" value="0001001.iconMouseOver.png"/>
+</i>
+<i name="iconDisabled">
+<i name="origin">
+<i name="x" value="0"/>
+<i name="y" value="32"/>
+</i>
+<i name="z" value="0"/>
+<i name="image" value="0001001.iconDisabled.png"/>
+</i>
+<i name="level">
+<i name="1">
+<i name="hs" value="h1"/>
+<i name="mpCon" value="10"/>
+<i name="time" value="30"/>
+<i name="x" value="4"/>
+<i name="cooltime" value="600"/>
+</i>
+<i name="2">
+<i name="hs" value="h2"/>
+<i name="mpCon" value="20"/>
+<i name="time" value="30"/>
+<i name="x" value="8"/>
+<i name="cooltime" value="600"/>
+</i>
+<i name="3">
+<i name="hs" value="h3"/>
+<i name="mpCon" value="30"/>
+<i name="time" value="30"/>
+<i name="x" value="12"/>
+<i name="cooltime" value="600"/>
+</i>
+</i>
+<i name="effect">
+<i name="0">
+<i name="origin">
+<i name="x" value="27"/>
+<i name="y" value="77"/>
+</i>
+<i name="delay" value="90"/>
+<i name="image" value="0001001.effect.0.png"/>
+</i>
+<i name="1">
+<i name="origin">
+<i name="x" value="26"/>
+<i name="y" value="81"/>
+</i>
+<i name="delay" value="90"/>
+<i name="image" value="0001001.effect.1.png"/>
+</i>
+<i name="2">
+<i name="origin">
+<i name="x" value="29"/>
+<i name="y" value="85"/>
+</i>
+<i name="delay" value="90"/>
+<i name="image" value="0001001.effect.2.png"/>
+</i>
+<i name="3">
+<i name="origin">
+<i name="x" value="30"/>
+<i name="y" value="89"/>
+</i>
+<i name="delay" value="90"/>
+<i name="image" value="0001001.effect.3.png"/>
+</i>
+<i name="4">
+<i name="origin">
+<i name="x" value="32"/>
+<i name="y" value="93"/>
+</i>
+<i name="delay" value="90"/>
+<i name="image" value="0001001.effect.4.png"/>
+</i>
+<i name="5">
+<i name="origin">
+<i name="x" value="33"/>
+<i name="y" value="97"/>
+</i>
+<i name="delay" value="90"/>
+<i name="image" value="0001001.effect.5.png"/>
+</i>
+<i name="6">
+<i name="origin">
+<i name="x" value="31"/>
+<i name="y" value="101"/>
+</i>
+<i name="delay" value="90"/>
+<i name="image" value="0001001.effect.6.png"/>
+</i>
+<i name="7">
+<i name="origin">
+<i name="x" value="31"/>
+<i name="y" value="105"/>
+</i>
+<i name="delay" value="90"/>
+<i name="image" value="0001001.effect.7.png"/>
+</i>
+<i name="8">
+<i name="origin">
+<i name="x" value="30"/>
+<i name="y" value="109"/>
+</i>
+<i name="delay" value="90"/>
+<i name="image" value="0001001.effect.8.png"/>
+</i>
+<i name="9">
+<i name="origin">
+<i name="x" value="27"/>
+<i name="y" value="114"/>
+</i>
+<i name="delay" value="90"/>
+<i name="image" value="0001001.effect.9.png"/>
+</i>
+<i name="10">
+<i name="origin">
+<i name="x" value="29"/>
+<i name="y" value="118"/>
+</i>
+<i name="delay" value="90"/>
+<i name="image" value="0001001.effect.10.png"/>
+</i>
+<i name="11">
+<i name="origin">
+<i name="x" value="29"/>
+<i name="y" value="104"/>
+</i>
+<i name="delay" value="90"/>
+<i name="image" value="0001001.effect.11.png"/>
+</i>
+<i name="12">
+<i name="origin">
+<i name="x" value="30"/>
+<i name="y" value="65"/>
+</i>
+<i name="delay" value="90"/>
+<i name="image" value="0001001.effect.12.png"/>
+</i>
+</i>
+</i>

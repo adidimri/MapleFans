@@ -1,0 +1,100 @@
+<i name="0001002">
+  <i name="effect">
+    <i name="0">
+      <i name="origin">
+        <i name="x" value="33"/>
+        <i name="y" value="53"/>
+      </i>
+      <i name="delay" value="90"/>
+      <i name="image" value="0001002.effect.0.png"/>
+    </i>
+    <i name="1">
+      <i name="origin">
+        <i name="x" value="33"/>
+        <i name="y" value="57"/>
+      </i>
+      <i name="delay" value="90"/>
+      <i name="image" value="0001002.effect.1.png"/>
+    </i>
+    <i name="2">
+      <i name="origin">
+        <i name="x" value="34"/>
+        <i name="y" value="59"/>
+      </i>
+      <i name="delay" value="90"/>
+      <i name="image" value="0001002.effect.2.png"/>
+    </i>
+    <i name="3">
+      <i name="origin">
+        <i name="x" value="35"/>
+        <i name="y" value="65"/>
+      </i>
+      <i name="delay" value="90"/>
+      <i name="image" value="0001002.effect.3.png"/>
+    </i>
+    <i name="4">
+      <i name="origin">
+        <i name="x" value="36"/>
+        <i name="y" value="69"/>
+      </i>
+      <i name="delay" value="90"/>
+      <i name="image" value="0001002.effect.4.png"/>
+    </i>
+    <i name="5">
+      <i name="origin">
+        <i name="x" value="35"/>
+        <i name="y" value="74"/>
+      </i>
+      <i name="delay" value="90"/>
+      <i name="image" value="0001002.effect.5.png"/>
+    </i>
+    <i name="6">
+      <i name="origin">
+        <i name="x" value="33"/>
+        <i name="y" value="87"/>
+      </i>
+      <i name="delay" value="90"/>
+      <i name="image" value="0001002.effect.6.png"/>
+    </i>
+    <i name="7">
+      <i name="origin">
+        <i name="x" value="33"/>
+        <i name="y" value="103"/>
+      </i>
+      <i name="delay" value="90"/>
+      <i name="image" value="0001002.effect.7.png"/>
+    </i>
+    <i name="8">
+      <i name="origin">
+        <i name="x" value="34"/>
+        <i name="y" value="94"/>
+      </i>
+      <i name="delay" value="90"/>
+      <i name="image" value="0001002.effect.8.png"/>
+    </i>
+    <i name="9">
+      <i name="origin">
+        <i name="x" value="34"/>
+        <i name="y" value="113"/>
+      </i>
+      <i name="delay" value="90"/>
+      <i name="image" value="0001002.effect.9.png"/>
+    </i>
+    <i name="10">
+      <i name="origin">
+        <i name="x" value="33"/>
+        <i name="y" value="60"/>
+      </i>
+      <i name="delay" value="90"/>
+      <i name="image" value="0001002.effect.10.png"/>
+    </i>
+    <i name="11">
+      <i name="origin">
+        <i name="x" value="32"/>
+        <i name="y" value="57"/>
+      </i>
+      <i name="delay" value="90"/>
+      <i name="image" value="0001002.effect.11.png"/>
+    </i>
+  </i>
+</i>

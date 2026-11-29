@@ -1,0 +1,304 @@
+<i name="1001005">
+<i name="icon">
+<i name="origin">
+<i name="x" value="0"/>
+<i name="y" value="32"/>
+</i>
+<i name="z" value="0"/>
+<i name="image" value="1001005.icon.png"/>
+</i>
+<i name="iconMouseOver">
+<i name="origin">
+<i name="x" value="0"/>
+<i name="y" value="32"/>
+</i>
+<i name="z" value="0"/>
+<i name="image" value="1001005.iconMouseOver.png"/>
+</i>
+<i name="iconDisabled">
+<i name="origin">
+<i name="x" value="0"/>
+<i name="y" value="32"/>
+</i>
+<i name="z" value="0"/>
+<i name="image" value="1001005.iconDisabled.png"/>
+</i>
+<i name="level">
+<i name="1">
+<i name="hs" value="h1"/>
+<i name="hpCon" value="8"/>
+<i name="mpCon" value="6"/>
+<i name="damage" value="57"/>
+<i name="range" value="130"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="2">
+<i name="hs" value="h2"/>
+<i name="hpCon" value="8"/>
+<i name="mpCon" value="6"/>
+<i name="damage" value="60"/>
+<i name="range" value="130"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="3">
+<i name="hs" value="h3"/>
+<i name="hpCon" value="8"/>
+<i name="mpCon" value="6"/>
+<i name="damage" value="63"/>
+<i name="range" value="130"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="4">
+<i name="hs" value="h4"/>
+<i name="hpCon" value="8"/>
+<i name="mpCon" value="6"/>
+<i name="damage" value="66"/>
+<i name="range" value="130"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="5">
+<i name="hs" value="h5"/>
+<i name="hpCon" value="9"/>
+<i name="mpCon" value="7"/>
+<i name="damage" value="71"/>
+<i name="range" value="130"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="6">
+<i name="hs" value="h6"/>
+<i name="hpCon" value="9"/>
+<i name="mpCon" value="7"/>
+<i name="damage" value="74"/>
+<i name="range" value="130"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="7">
+<i name="hs" value="h7"/>
+<i name="hpCon" value="9"/>
+<i name="mpCon" value="7"/>
+<i name="damage" value="77"/>
+<i name="range" value="130"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="8">
+<i name="hs" value="h8"/>
+<i name="hpCon" value="10"/>
+<i name="mpCon" value="8"/>
+<i name="damage" value="82"/>
+<i name="range" value="130"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="9">
+<i name="hs" value="h9"/>
+<i name="hpCon" value="10"/>
+<i name="mpCon" value="8"/>
+<i name="damage" value="85"/>
+<i name="range" value="130"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="10">
+<i name="hs" value="h10"/>
+<i name="hpCon" value="11"/>
+<i name="mpCon" value="9"/>
+<i name="damage" value="90"/>
+<i name="range" value="130"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="11">
+<i name="hs" value="h11"/>
+<i name="hpCon" value="11"/>
+<i name="mpCon" value="9"/>
+<i name="damage" value="93"/>
+<i name="range" value="150"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="12">
+<i name="hs" value="h12"/>
+<i name="hpCon" value="12"/>
+<i name="mpCon" value="10"/>
+<i name="damage" value="98"/>
+<i name="range" value="150"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="13">
+<i name="hs" value="h13"/>
+<i name="hpCon" value="12"/>
+<i name="mpCon" value="10"/>
+<i name="damage" value="101"/>
+<i name="range" value="150"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="14">
+<i name="hs" value="h14"/>
+<i name="hpCon" value="13"/>
+<i name="mpCon" value="11"/>
+<i name="damage" value="106"/>
+<i name="range" value="150"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="15">
+<i name="hs" value="h15"/>
+<i name="hpCon" value="13"/>
+<i name="mpCon" value="11"/>
+<i name="damage" value="109"/>
+<i name="range" value="150"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="16">
+<i name="hs" value="h16"/>
+<i name="hpCon" value="14"/>
+<i name="mpCon" value="12"/>
+<i name="damage" value="114"/>
+<i name="range" value="150"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="17">
+<i name="hs" value="h17"/>
+<i name="hpCon" value="14"/>
+<i name="mpCon" value="12"/>
+<i name="damage" value="117"/>
+<i name="range" value="150"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="18">
+<i name="hs" value="h18"/>
+<i name="hpCon" value="15"/>
+<i name="mpCon" value="13"/>
+<i name="damage" value="122"/>
+<i name="range" value="150"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="19">
+<i name="hs" value="h19"/>
+<i name="hpCon" value="15"/>
+<i name="mpCon" value="13"/>
+<i name="damage" value="125"/>
+<i name="range" value="150"/>
+<i name="mobCount" value="6"/>
+</i>
+<i name="20">
+<i name="hs" value="h20"/>
+<i name="hpCon" value="16"/>
+<i name="mpCon" value="14"/>
+<i name="damage" value="130"/>
+<i name="range" value="150"/>
+<i name="mobCount" value="6"/>
+</i>
+</i>
+<i name="req">
+<i name="1001004" value="1"/>
+</i>
+<i name="finalAttack">
+<i name="1100002">
+<i name="0" value="30"/>
+<i name="1" value="40"/>
+</i>
+<i name="1100003">
+<i name="0" value="31"/>
+<i name="1" value="41"/>
+</i>
+<i name="1200002">
+<i name="0" value="30"/>
+<i name="1" value="40"/>
+</i>
+<i name="1200003">
+<i name="0" value="32"/>
+<i name="1" value="42"/>
+</i>
+<i name="1300002">
+<i name="0" value="43"/>
+</i>
+<i name="1300003">
+<i name="0" value="44"/>
+</i>
+</i>
+<i name="effect">
+<i name="0">
+<i name="origin">
+<i name="x" value="44"/>
+<i name="y" value="52"/>
+</i>
+<i name="z" value="0"/>
+<i name="delay" value="90"/>
+<i name="image" value="1001005.effect.0.png"/>
+</i>
+<i name="1">
+<i name="origin">
+<i name="x" value="39"/>
+<i name="y" value="48"/>
+</i>
+<i name="z" value="0"/>
+<i name="delay" value="90"/>
+<i name="image" value="1001005.effect.1.png"/>
+</i>
+<i name="2">
+<i name="origin">
+<i name="x" value="33"/>
+<i name="y" value="42"/>
+</i>
+<i name="z" value="0"/>
+<i name="delay" value="90"/>
+<i name="image" value="1001005.effect.2.png"/>
+</i>
+<i name="3">
+<i name="origin">
+<i name="x" value="27"/>
+<i name="y" value="36"/>
+</i>
+<i name="z" value="0"/>
+<i name="delay" value="90"/>
+<i name="image" value="1001005.effect.3.png"/>
+</i>
+<i name="4">
+<i name="origin">
+<i name="x" value="23"/>
+<i name="y" value="31"/>
+</i>
+<i name="z" value="0"/>
+<i name="delay" value="90"/>
+<i name="image" value="1001005.effect.4.png"/>
+</i>
+</i>
+<i name="hit">
+<i name="0">
+<i name="0">
+<i name="origin">
+<i name="x" value="52"/>
+<i name="y" value="41"/>
+</i>
+<i name="z" value="0"/>
+<i name="delay" value="70"/>
+<i name="image" value="1001005.hit.0.0.png"/>
+</i>
+<i name="1">
+<i name="origin">
+<i name="x" value="60"/>
+<i name="y" value="57"/>
+</i>
+<i name="z" value="0"/>
+<i name="delay" value="70"/>
+<i name="image" value="1001005.hit.0.1.png"/>
+</i>
+</i>
+<i name="1">
+<i name="0">
+<i name="origin">
+<i name="x" value="41"/>
+<i name="y" value="45"/>
+</i>
+<i name="z" value="0"/>
+<i name="delay" value="70"/>
+<i name="image" value="1001005.hit.1.0.png"/>
+</i>
+<i name="1">
+<i name="origin">
+<i name="x" value="53"/>
+<i name="y" value="59"/>
+</i>
+<i name="z" value="0"/>
+<i name="delay" value="70"/>
+<i name="image" value="1001005.hit.1.1.png"/>
+</i>
+</i>
+</i>
+</i>

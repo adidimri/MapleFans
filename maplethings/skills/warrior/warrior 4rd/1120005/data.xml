@@ -1,0 +1,128 @@
+  <i name="1120005">
+  <i name="special">
+    <i name="0">
+      <i name="origin">
+        <i name="x" value="79"/>
+        <i name="y" value="146"/>
+      </i>
+      <i name="delay" value="60"/>
+      <i name="image" value="1120005.special.0.png"/>
+    </i>
+    <i name="1">
+      <i name="origin">
+        <i name="x" value="77"/>
+        <i name="y" value="158"/>
+      </i>
+      <i name="delay" value="60"/>
+      <i name="image" value="1120005.special.1.png"/>
+    </i>
+    <i name="2">
+      <i name="origin">
+        <i name="x" value="76"/>
+        <i name="y" value="163"/>
+      </i>
+      <i name="delay" value="60"/>
+      <i name="image" value="1120005.special.2.png"/>
+    </i>
+    <i name="3">
+      <i name="origin">
+        <i name="x" value="76"/>
+        <i name="y" value="168"/>
+      </i>
+      <i name="delay" value="60"/>
+      <i name="image" value="1120005.special.3.png"/>
+    </i>
+    <i name="4">
+      <i name="origin">
+        <i name="x" value="72"/>
+        <i name="y" value="168"/>
+      </i>
+      <i name="delay" value="60"/>
+      <i name="image" value="1120005.special.4.png"/>
+    </i>
+    <i name="5">
+      <i name="origin">
+        <i name="x" value="88"/>
+        <i name="y" value="163"/>
+      </i>
+      <i name="delay" value="60"/>
+      <i name="image" value="1120005.special.5.png"/>
+    </i>
+    <i name="6">
+      <i name="origin">
+        <i name="x" value="91"/>
+        <i name="y" value="159"/>
+      </i>
+      <i name="delay" value="60"/>
+      <i name="image" value="1120005.special.6.png"/>
+    </i>
+    <i name="7">
+      <i name="origin">
+        <i name="x" value="86"/>
+        <i name="y" value="158"/>
+      </i>
+      <i name="delay" value="60"/>
+      <i name="image" value="1120005.special.7.png"/>
+    </i>
+    <i name="8">
+      <i name="origin">
+        <i name="x" value="126"/>
+        <i name="y" value="152"/>
+      </i>
+      <i name="delay" value="60"/>
+      <i name="image" value="1120005.special.8.png"/>
+    </i>
+    <i name="9">
+      <i name="origin">
+        <i name="x" value="132"/>
+        <i name="y" value="146"/>
+      </i>
+      <i name="delay" value="60"/>
+      <i name="image" value="1120005.special.9.png"/>
+    </i>
+    <i name="10">
+      <i name="origin">
+        <i name="x" value="151"/>
+        <i name="y" value="141"/>
+      </i>
+      <i name="delay" value="60"/>
+      <i name="image" value="1120005.special.10.png"/>
+    </i>
+    <i name="11">
+      <i name="origin">
+        <i name="x" value="158"/>
+        <i name="y" value="130"/>
+      </i>
+      <i name="delay" value="60"/>
+      <i name="image" value="1120005.special.11.png"/>
+    </i>
+  </i>
+  <i name="mob">
+    <i name="0">
+      <i name="origin">
+        <i name="x" value="30"/>
+        <i name="y" value="9"/>
+      </i>
+      <i name="delay" value="100"/>
+      <i name="image" value="1120005.mob.0.png"/>
+    </i>
+    <i name="1">
+      <i name="origin">
+        <i name="x" value="26"/>
+        <i name="y" value="9"/>
+      </i>
+      <i name="delay" value="100"/>
+      <i name="image" value="1120005.mob.1.png"/>
+    </i>
+    <i name="2">
+      <i name="origin">
+        <i name="x" value="25"/>
+        <i name="y" value="9"/>
+      </i>
+      <i name="delay" value="100"/>
+      <i name="image" value="1120005.mob.2.png"/>
+    </i>
+    <i name="pos" value="2"/>
+    <i name="repeat" value="1"/>
+  </i>
+  </i>

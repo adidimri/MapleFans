@@ -1,0 +1,212 @@
+  <i name="1100002">
+  <i name="icon">
+    <i name="origin">
+      <i name="x" value="0"/>
+      <i name="y" value="32"/>
+    </i>
+    <i name="z" value="0"/>
+    <i name="image" value="1100002.icon.png"/>
+  </i>
+  <i name="iconMouseOver">
+    <i name="origin">
+      <i name="x" value="0"/>
+      <i name="y" value="32"/>
+    </i>
+    <i name="z" value="0"/>
+    <i name="image" value="1100002.iconMouseOver.png"/>
+  </i>
+  <i name="iconDisabled">
+    <i name="origin">
+      <i name="x" value="0"/>
+      <i name="y" value="32"/>
+    </i>
+    <i name="z" value="0"/>
+    <i name="image" value="1100002.iconDisabled.png"/>
+  </i>
+  <i name="skillType" value="3"/>
+  <i name="level">
+    <i name="1">
+      <i name="hs" value="h1"/>
+      <i name="prop" value="2"/>
+      <i name="damage" value="105"/>
+    </i>
+    <i name="2">
+      <i name="hs" value="h2"/>
+      <i name="prop" value="4"/>
+      <i name="damage" value="110"/>
+    </i>
+    <i name="3">
+      <i name="hs" value="h3"/>
+      <i name="prop" value="6"/>
+      <i name="damage" value="115"/>
+    </i>
+    <i name="4">
+      <i name="hs" value="h4"/>
+      <i name="prop" value="8"/>
+      <i name="damage" value="120"/>
+    </i>
+    <i name="5">
+      <i name="hs" value="h5"/>
+      <i name="prop" value="10"/>
+      <i name="damage" value="125"/>
+    </i>
+    <i name="6">
+      <i name="hs" value="h6"/>
+      <i name="prop" value="12"/>
+      <i name="damage" value="130"/>
+    </i>
+    <i name="7">
+      <i name="hs" value="h7"/>
+      <i name="prop" value="14"/>
+      <i name="damage" value="135"/>
+    </i>
+    <i name="8">
+      <i name="hs" value="h8"/>
+      <i name="prop" value="16"/>
+      <i name="damage" value="140"/>
+    </i>
+    <i name="9">
+      <i name="hs" value="h9"/>
+      <i name="prop" value="18"/>
+      <i name="damage" value="145"/>
+    </i>
+    <i name="10">
+      <i name="hs" value="h10"/>
+      <i name="prop" value="20"/>
+      <i name="damage" value="150"/>
+    </i>
+    <i name="11">
+      <i name="hs" value="h11"/>
+      <i name="prop" value="22"/>
+      <i name="damage" value="155"/>
+    </i>
+    <i name="12">
+      <i name="hs" value="h12"/>
+      <i name="prop" value="24"/>
+      <i name="damage" value="160"/>
+    </i>
+    <i name="13">
+      <i name="hs" value="h13"/>
+      <i name="prop" value="26"/>
+      <i name="damage" value="165"/>
+    </i>
+    <i name="14">
+      <i name="hs" value="h14"/>
+      <i name="prop" value="28"/>
+      <i name="damage" value="170"/>
+    </i>
+    <i name="15">
+      <i name="hs" value="h15"/>
+      <i name="prop" value="30"/>
+      <i name="damage" value="175"/>
+    </i>
+    <i name="16">
+      <i name="hs" value="h16"/>
+      <i name="prop" value="32"/>
+      <i name="damage" value="180"/>
+    </i>
+    <i name="17">
+      <i name="hs" value="h17"/>
+      <i name="prop" value="34"/>
+      <i name="damage" value="185"/>
+    </i>
+    <i name="18">
+      <i name="hs" value="h18"/>
+      <i name="prop" value="36"/>
+      <i name="damage" value="190"/>
+    </i>
+    <i name="19">
+      <i name="hs" value="h19"/>
+      <i name="prop" value="38"/>
+      <i name="damage" value="195"/>
+    </i>
+    <i name="20">
+      <i name="hs" value="h20"/>
+      <i name="prop" value="40"/>
+      <i name="damage" value="200"/>
+    </i>
+    <i name="21">
+      <i name="hs" value="h21"/>
+      <i name="prop" value="42"/>
+      <i name="damage" value="205"/>
+    </i>
+    <i name="22">
+      <i name="hs" value="h22"/>
+      <i name="prop" value="44"/>
+      <i name="damage" value="210"/>
+    </i>
+    <i name="23">
+      <i name="hs" value="h23"/>
+      <i name="prop" value="46"/>
+      <i name="damage" value="215"/>
+    </i>
+    <i name="24">
+      <i name="hs" value="h24"/>
+      <i name="prop" value="48"/>
+      <i name="damage" value="220"/>
+    </i>
+    <i name="25">
+      <i name="hs" value="h25"/>
+      <i name="prop" value="50"/>
+      <i name="damage" value="225"/>
+    </i>
+    <i name="26">
+      <i name="hs" value="h26"/>
+      <i name="prop" value="52"/>
+      <i name="damage" value="230"/>
+    </i>
+    <i name="27">
+      <i name="hs" value="h27"/>
+      <i name="prop" value="54"/>
+      <i name="damage" value="235"/>
+    </i>
+    <i name="28">
+      <i name="hs" value="h28"/>
+      <i name="prop" value="56"/>
+      <i name="damage" value="240"/>
+    </i>
+    <i name="29">
+      <i name="hs" value="h29"/>
+      <i name="prop" value="58"/>
+      <i name="damage" value="245"/>
+    </i>
+    <i name="30">
+      <i name="hs" value="h30"/>
+      <i name="prop" value="60"/>
+      <i name="damage" value="250"/>
+    </i>
+  </i>
+  <i name="req">
+    <i name="1100000" value="3"/>
+  </i>
+  <i name="hit">
+    <i name="0">
+      <i name="0">
+        <i name="origin">
+          <i name="x" value="83"/>
+          <i name="y" value="46"/>
+        </i>
+        <i name="delay" value="50"/>
+        <i name="image" value="1100002.hit.0.0.png"/>
+      </i>
+      <i name="1">
+        <i name="origin">
+          <i name="x" value="74"/>
+          <i name="y" value="51"/>
+        </i>
+        <i name="delay" value="50"/>
+        <i name="image" value="1100002.hit.0.1.png"/>
+      </i>
+      <i name="2">
+        <i name="origin">
+          <i name="x" value="92"/>
+          <i name="y" value="41"/>
+        </i>
+        <i name="delay" value="50"/>
+        <i name="image" value="1100002.hit.0.2.png"/>
+      </i>
+    </i>
+  </i>
+  </i>
+  
+

@@ -1,0 +1,16 @@
+# Python environments / cache
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# IDE
+.idea/
+
+# Not needed by the game
+test/
+maplethings/backup/
+maplethings/maps/backup/
+*.zip
+*.7z
+*.exe

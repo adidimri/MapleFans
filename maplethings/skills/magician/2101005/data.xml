@@ -1,0 +1,155 @@
+  <i name="2101005">
+  <i name="effect">
+    <i name="0">
+      <i name="origin">
+        <i name="x" value="49"/>
+        <i name="y" value="82"/>
+      </i>
+      <i name="delay" value="100"/>
+      <i name="image" value="2101005.effect.0.png"/>
+    </i>
+    <i name="1">
+      <i name="origin">
+        <i name="x" value="49"/>
+        <i name="y" value="82"/>
+      </i>
+      <i name="delay" value="100"/>
+      <i name="image" value="2101005.effect.1.png"/>
+    </i>
+    <i name="2">
+      <i name="origin">
+        <i name="x" value="43"/>
+        <i name="y" value="77"/>
+      </i>
+      <i name="delay" value="100"/>
+      <i name="image" value="2101005.effect.2.png"/>
+    </i>
+    <i name="3">
+      <i name="origin">
+        <i name="x" value="30"/>
+        <i name="y" value="60"/>
+      </i>
+      <i name="delay" value="110"/>
+      <i name="image" value="2101005.effect.3.png"/>
+    </i>
+    <i name="4">
+      <i name="origin">
+        <i name="x" value="18"/>
+        <i name="y" value="52"/>
+      </i>
+      <i name="delay" value="120"/>
+      <i name="image" value="2101005.effect.4.png"/>
+    </i>
+  </i>
+  <i name="ball">
+    <i name="0">
+      <i name="origin">
+        <i name="x" value="18"/>
+        <i name="y" value="13"/>
+      </i>
+      <i name="image" value="2101005.ball.0.png"/>
+    </i>
+    <i name="1">
+      <i name="origin">
+        <i name="x" value="18"/>
+        <i name="y" value="13"/>
+      </i>
+      <i name="image" value="2101005.ball.1.png"/>
+    </i>
+  </i>
+  <i name="hit">
+    <i name="0">
+      <i name="0">
+        <i name="origin">
+          <i name="x" value="19"/>
+          <i name="y" value="18"/>
+        </i>
+        <i name="delay" value="70"/>
+        <i name="image" value="2101005.hit.0.0.png"/>
+      </i>
+      <i name="1">
+        <i name="origin">
+          <i name="x" value="33"/>
+          <i name="y" value="27"/>
+        </i>
+        <i name="delay" value="80"/>
+        <i name="image" value="2101005.hit.0.1.png"/>
+      </i>
+      <i name="2">
+        <i name="origin">
+          <i name="x" value="36"/>
+          <i name="y" value="31"/>
+        </i>
+        <i name="delay" value="90"/>
+        <i name="image" value="2101005.hit.0.2.png"/>
+      </i>
+      <i name="3">
+        <i name="origin">
+          <i name="x" value="53"/>
+          <i name="y" value="53"/>
+        </i>
+        <i name="delay" value="100"/>
+        <i name="image" value="2101005.hit.0.3.png"/>
+      </i>
+      <i name="4">
+        <i name="origin">
+          <i name="x" value="64"/>
+          <i name="y" value="66"/>
+        </i>
+        <i name="delay" value="110"/>
+        <i name="image" value="2101005.hit.0.4.png"/>
+      </i>
+      <i name="5">
+        <i name="origin">
+          <i name="x" value="64"/>
+          <i name="y" value="66"/>
+        </i>
+        <i name="delay" value="120"/>
+        <i name="image" value="2101005.hit.0.5.png"/>
+      </i>
+    </i>
+  </i>
+  <i name="mob">
+    <i name="0">
+      <i name="origin">
+        <i name="x" value="13"/>
+        <i name="y" value="18"/>
+      </i>
+      <i name="delay" value="70"/>
+      <i name="image" value="2101005.mob.0.png"/>
+    </i>
+    <i name="1">
+      <i name="origin">
+        <i name="x" value="14"/>
+        <i name="y" value="18"/>
+      </i>
+      <i name="delay" value="70"/>
+      <i name="image" value="2101005.mob.1.png"/>
+    </i>
+    <i name="2">
+      <i name="origin">
+        <i name="x" value="17"/>
+        <i name="y" value="20"/>
+      </i>
+      <i name="delay" value="70"/>
+      <i name="image" value="2101005.mob.2.png"/>
+    </i>
+    <i name="3">
+      <i name="origin">
+        <i name="x" value="19"/>
+        <i name="y" value="20"/>
+      </i>
+      <i name="delay" value="70"/>
+      <i name="image" value="2101005.mob.3.png"/>
+    </i>
+    <i name="4">
+      <i name="origin">
+        <i name="x" value="16"/>
+        <i name="y" value="18"/>
+      </i>
+      <i name="z" value="0"/>
+      <i name="delay" value="70"/>
+      <i name="image" value="2101005.mob.4.png"/>
+    </i>
+  </i>
+  </i>

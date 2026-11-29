@@ -1,0 +1,44 @@
+  <i name="02070007">
+  <i name="info">
+    <i name="icon">
+      <i name="origin">
+        <i name="x" value="-3"/>
+        <i name="y" value="28"/>
+      </i>
+      <i name="z" value="0"/>
+      <i name="image" value="02070007.info.icon.png"/>
+    </i>
+    <i name="iconRaw">
+      <i name="origin">
+        <i name="x" value="-3"/>
+        <i name="y" value="28"/>
+      </i>
+      <i name="z" value="0"/>
+      <i name="image" value="02070007.info.iconRaw.png"/>
+    </i>
+    <i name="price" value="25000"/>
+    <i name="slotMax" value="600"/>
+    <i name="unitPrice" value="1.0"/>
+    <i name="incPAD" value="27"/>
+  </i>
+  <i name="bullet">
+    <i name="0">
+      <i name="origin">
+        <i name="x" value="9"/>
+        <i name="y" value="9"/>
+      </i>
+      <i name="z" value="0"/>
+      <i name="delay" value="30"/>
+      <i name="image" value="02070007.bullet.0.png"/>
+    </i>
+    <i name="1">
+      <i name="origin">
+        <i name="x" value="9"/>
+        <i name="y" value="10"/>
+      </i>
+      <i name="z" value="0"/>
+      <i name="delay" value="30"/>
+      <i name="image" value="02070007.bullet.1.png"/>
+    </i>
+  </i>
+  </i>

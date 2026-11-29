@@ -1,0 +1,302 @@
+  <i name="1111002">
+  <i name="icon">
+    <i name="origin">
+      <i name="x" value="0"/>
+      <i name="y" value="32"/>
+    </i>
+    <i name="z" value="0"/>
+    <i name="image" value="1111002.icon.png"/>
+  </i>
+  <i name="iconMouseOver">
+    <i name="origin">
+      <i name="x" value="0"/>
+      <i name="y" value="32"/>
+    </i>
+    <i name="z" value="0"/>
+    <i name="image" value="1111002.iconMouseOver.png"/>
+  </i>
+  <i name="iconDisabled">
+    <i name="origin">
+      <i name="x" value="0"/>
+      <i name="y" value="32"/>
+    </i>
+    <i name="z" value="0"/>
+    <i name="image" value="1111002.iconDisabled.png"/>
+  </i>
+  <i name="action">
+    <i name="0" value="alert4"/>
+  </i>
+  <i name="level">
+    <i name="1">
+      <i name="hs" value="h1"/>
+      <i name="mpCon" value="25"/>
+      <i name="damage" value="100"/>
+      <i name="x" value="3"/>
+      <i name="time" value="100"/>
+    </i>
+    <i name="2">
+      <i name="hs" value="h2"/>
+      <i name="mpCon" value="25"/>
+      <i name="damage" value="104"/>
+      <i name="x" value="3"/>
+      <i name="time" value="100"/>
+    </i>
+    <i name="3">
+      <i name="hs" value="h3"/>
+      <i name="mpCon" value="25"/>
+      <i name="damage" value="105"/>
+      <i name="x" value="3"/>
+      <i name="time" value="100"/>
+    </i>
+    <i name="4">
+      <i name="hs" value="h4"/>
+      <i name="mpCon" value="25"/>
+      <i name="damage" value="106"/>
+      <i name="x" value="3"/>
+      <i name="time" value="100"/>
+    </i>
+    <i name="5">
+      <i name="hs" value="h5"/>
+      <i name="mpCon" value="25"/>
+      <i name="damage" value="107"/>
+      <i name="x" value="3"/>
+      <i name="time" value="100"/>
+    </i>
+    <i name="6">
+      <i name="hs" value="h6"/>
+      <i name="mpCon" value="25"/>
+      <i name="damage" value="108"/>
+      <i name="x" value="3"/>
+      <i name="time" value="120"/>
+    </i>
+    <i name="7">
+      <i name="hs" value="h7"/>
+      <i name="mpCon" value="25"/>
+      <i name="damage" value="109"/>
+      <i name="x" value="3"/>
+      <i name="time" value="120"/>
+    </i>
+    <i name="8">
+      <i name="hs" value="h8"/>
+      <i name="mpCon" value="25"/>
+      <i name="damage" value="110"/>
+      <i name="x" value="3"/>
+      <i name="time" value="120"/>
+    </i>
+    <i name="9">
+      <i name="hs" value="h9"/>
+      <i name="mpCon" value="25"/>
+      <i name="damage" value="111"/>
+      <i name="x" value="3"/>
+      <i name="time" value="120"/>
+    </i>
+    <i name="10">
+      <i name="hs" value="h10"/>
+      <i name="mpCon" value="25"/>
+      <i name="damage" value="111"/>
+      <i name="x" value="3"/>
+      <i name="time" value="120"/>
+    </i>
+    <i name="11">
+      <i name="hs" value="h11"/>
+      <i name="mpCon" value="30"/>
+      <i name="damage" value="112"/>
+      <i name="x" value="4"/>
+      <i name="time" value="140"/>
+    </i>
+    <i name="12">
+      <i name="hs" value="h12"/>
+      <i name="mpCon" value="30"/>
+      <i name="damage" value="112"/>
+      <i name="x" value="4"/>
+      <i name="time" value="140"/>
+    </i>
+    <i name="13">
+      <i name="hs" value="h13"/>
+      <i name="mpCon" value="30"/>
+      <i name="damage" value="113"/>
+      <i name="x" value="4"/>
+      <i name="time" value="140"/>
+    </i>
+    <i name="14">
+      <i name="hs" value="h14"/>
+      <i name="mpCon" value="30"/>
+      <i name="damage" value="113"/>
+      <i name="x" value="4"/>
+      <i name="time" value="140"/>
+    </i>
+    <i name="15">
+      <i name="hs" value="h15"/>
+      <i name="mpCon" value="30"/>
+      <i name="damage" value="114"/>
+      <i name="x" value="4"/>
+      <i name="time" value="140"/>
+    </i>
+    <i name="16">
+      <i name="hs" value="h16"/>
+      <i name="mpCon" value="30"/>
+      <i name="damage" value="114"/>
+      <i name="x" value="4"/>
+      <i name="time" value="160"/>
+    </i>
+    <i name="17">
+      <i name="hs" value="h17"/>
+      <i name="mpCon" value="30"/>
+      <i name="damage" value="115"/>
+      <i name="x" value="4"/>
+      <i name="time" value="160"/>
+    </i>
+    <i name="18">
+      <i name="hs" value="h18"/>
+      <i name="mpCon" value="30"/>
+      <i name="damage" value="115"/>
+      <i name="x" value="4"/>
+      <i name="time" value="160"/>
+    </i>
+    <i name="19">
+      <i name="hs" value="h19"/>
+      <i name="mpCon" value="30"/>
+      <i name="damage" value="116"/>
+      <i name="x" value="4"/>
+      <i name="time" value="160"/>
+    </i>
+    <i name="20">
+      <i name="hs" value="h20"/>
+      <i name="mpCon" value="30"/>
+      <i name="damage" value="116"/>
+      <i name="x" value="4"/>
+      <i name="time" value="160"/>
+    </i>
+    <i name="21">
+      <i name="hs" value="h21"/>
+      <i name="mpCon" value="35"/>
+      <i name="damage" value="117"/>
+      <i name="x" value="5"/>
+      <i name="time" value="180"/>
+    </i>
+    <i name="22">
+      <i name="hs" value="h22"/>
+      <i name="mpCon" value="35"/>
+      <i name="damage" value="117"/>
+      <i name="x" value="5"/>
+      <i name="time" value="180"/>
+    </i>
+    <i name="23">
+      <i name="hs" value="h23"/>
+      <i name="mpCon" value="35"/>
+      <i name="damage" value="117"/>
+      <i name="x" value="5"/>
+      <i name="time" value="180"/>
+    </i>
+    <i name="24">
+      <i name="hs" value="h24"/>
+      <i name="mpCon" value="35"/>
+      <i name="damage" value="118"/>
+      <i name="x" value="5"/>
+      <i name="time" value="180"/>
+    </i>
+    <i name="25">
+      <i name="hs" value="h25"/>
+      <i name="mpCon" value="35"/>
+      <i name="damage" value="118"/>
+      <i name="x" value="5"/>
+      <i name="time" value="180"/>
+    </i>
+    <i name="26">
+      <i name="hs" value="h26"/>
+      <i name="mpCon" value="35"/>
+      <i name="damage" value="118"/>
+      <i name="x" value="5"/>
+      <i name="time" value="200"/>
+    </i>
+    <i name="27">
+      <i name="hs" value="h27"/>
+      <i name="mpCon" value="35"/>
+      <i name="damage" value="119"/>
+      <i name="x" value="5"/>
+      <i name="time" value="200"/>
+    </i>
+    <i name="28">
+      <i name="hs" value="h28"/>
+      <i name="mpCon" value="35"/>
+      <i name="damage" value="119"/>
+      <i name="x" value="5"/>
+      <i name="time" value="200"/>
+    </i>
+    <i name="29">
+      <i name="hs" value="h29"/>
+      <i name="mpCon" value="35"/>
+      <i name="damage" value="119"/>
+      <i name="x" value="5"/>
+      <i name="time" value="200"/>
+    </i>
+    <i name="30">
+      <i name="hs" value="h30"/>
+      <i name="mpCon" value="35"/>
+      <i name="damage" value="120"/>
+      <i name="x" value="5"/>
+      <i name="time" value="200"/>
+    </i>
+  </i>
+  
+  <i name="effect">
+    <i name="0">
+      <i name="origin">
+        <i name="x" value="84"/>
+        <i name="y" value="131"/>
+      </i>
+      <i name="delay" value="100"/>
+      <i name="image" value="1111002.effect.0.png"/>
+    </i>
+    <i name="1">
+      <i name="origin">
+        <i name="x" value="84"/>
+        <i name="y" value="128"/>
+      </i>
+      <i name="delay" value="100"/>
+      <i name="image" value="1111002.effect.1.png"/>
+    </i>
+    <i name="2">
+      <i name="origin">
+        <i name="x" value="85"/>
+        <i name="y" value="129"/>
+      </i>
+      <i name="delay" value="100"/>
+      <i name="image" value="1111002.effect.2.png"/>
+    </i>
+    <i name="3">
+      <i name="origin">
+        <i name="x" value="85"/>
+        <i name="y" value="129"/>
+      </i>
+      <i name="delay" value="100"/>
+      <i name="image" value="1111002.effect.3.png"/>
+    </i>
+    <i name="4">
+      <i name="origin">
+        <i name="x" value="84"/>
+        <i name="y" value="128"/>
+      </i>
+      <i name="delay" value="110"/>
+      <i name="image" value="1111002.effect.4.png"/>
+    </i>
+    <i name="5">
+      <i name="origin">
+        <i name="x" value="84"/>
+        <i name="y" value="127"/>
+      </i>
+      <i name="delay" value="120"/>
+      <i name="image" value="1111002.effect.5.png"/>
+    </i>
+    <i name="6">
+      <i name="origin">
+        <i name="x" value="82"/>
+        <i name="y" value="126"/>
+      </i>
+      <i name="delay" value="270"/>
+      <i name="a0" value="255"/>
+      <i name="a1" value="0"/>
+      <i name="image" value="1111002.effect.6.png"/>
+    </i>
+  </i>
+  </i>
