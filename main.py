@@ -1,5 +1,7 @@
 
 import os
+# Relative asset paths (maplethings\...) need the project folder as the working directory
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 import time
 from PIL import Image
 
