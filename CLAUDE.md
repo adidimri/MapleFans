@@ -18,7 +18,7 @@ Run from the project root, in PowerShell.
 
 ## Git rules
 
-- Work on branch `v3-12-12-26`, created from `develop`. Each version gets its own branch from `develop`.
+- Work on branch `v4-13-12-26`, created from `develop`. Each version gets its own branch from `develop`.
 - Each fix gets its own commit with a clear message.
 - **Never push to `develop` or `master`, and never merge into them, locally or on GitHub.** Only the user approves and merges.
 - "Merge to develop" means: push the version branch and open a pull request into `develop`, then stop and give the user the link.
@@ -28,14 +28,14 @@ Run from the project root, in PowerShell.
 
 Update this section when a feature is added.
 
-- **Player**: walks left and right, climbs ladders up and down, jumps, lies prone, attacks (4-6 damage).
-- **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. They cannot hurt the player yet.
+- **Player**: 50 HP. Walks left and right, climbs ladders up and down, jumps (also off ladders), lies prone, attacks (4-6 damage).
+- **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player 2, 4 or 8 HP.
 - **Maps**: one map (`maps/1.jpg`) with platforms and two ladders.
 
 ## Roadmap
 
-1. Player can get hurt: HP, damage from touching monsters, hurt animation, death.
-2. Sound, NPCs and UI: background music, characters to talk to, HP/EXP bar.
+1. Player hurt and death animations, and a way to get HP back.
+2. Sound, NPCs and UI: background music, characters to talk to, EXP bar.
 3. Quests, given by NPCs.
 
 ## Agents
@@ -60,9 +60,10 @@ maplefans/
   data/maps.py          one MapData per map
   entities/             entity.py (Entity, Direction), player.py, monster.py
   world/game_map.py     GameMap: ladders, living monsters, spawning
-  world/physics.py      jump and fall steps, landing
-  world/combat.py       weapon area, hit checks
+  world/physics.py      gravity, landing
+  world/combat.py       sword hits, damage from touching monsters
   ui/monster_hud.py     monster HP bar and name tag
+  ui/player_hud.py      player HP bar
 tests/
 ```
 
@@ -86,8 +87,11 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - No attacking on ladders.
 - Down + Alt drops through a platform to the one below. On the ground it does nothing.
 - A jump from standing cannot be steered. Turning around in the air halves the speed.
-- Falling gains speed evenly up to `MAX_FALL_SPEED` (11 px per frame).
-- A monster that was hit is pushed back and shows its hurt image for 1 second, then chases the player for 30 seconds.
+- Jumping and falling use one constant `GRAVITY`, in pixels and seconds. The player lands when the feet reach a platform from above.
+- On a ladder, a new press of Alt with left or right jumps off to that side. That ladder cannot be grabbed again until landing.
+- A living monster that touches the player's body costs `MonsterType.damage` HP. The player then blinks and is safe for 1.5 seconds.
+- At 0 HP the player starts again at the starting point with full HP. Nothing heals the player yet.
+- A monster that was hit is pushed back and shows its hurt image for 0.75 seconds, then chases the player for 30 seconds.
 
 ## Data formats
 
@@ -96,6 +100,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - The player stands at `platform.y - 68` (`STANDING_HEIGHT`).
 - `Animation.frames` lists image numbers in the order they are shown, such as `(0, 1, 2, 1)`.
 - `Animation.ahead`: for each image, how many pixels it starts ahead of the body, so the body stays in place. Only for drawing.
+- `Animation.below`: for each image, how many pixels it reaches below the feet, such as for a sword that points down. Only for drawing.
 - `Attack(animation, hit_position, reach)`: `hit_position` counts from 0 in `animation.frames`; `reach` is pixels in front of the body.
 
 ## Assets (`maplethings/`)

@@ -7,16 +7,16 @@ Explore a map, climb ladders, jump between platforms and fight snails.
 
 ## Features
 
-- **Player**: walk, jump, climb ladders, lie prone and attack, all animated
+- **Player**: 50 HP; walk, jump, climb ladders, lie prone and attack, all animated
 - **Combat**: every swing deals a random 4-6 damage, on the ground or once per jump
-- **Monsters**: three types that walk around, chase you after being hit, and respawn
+- **Monsters**: three types that walk around, hurt you when they touch you, chase you after being hit, and respawn
 - **Map**: one map with platforms at different heights and two ladders
 
-| Monster | HP |
-| --- | --- |
-| Snail | 8 |
-| Blue Snail | 15 |
-| Red Snail | 45 |
+| Monster | HP | Damage |
+| --- | --- | --- |
+| Snail | 8 | 2 |
+| Blue Snail | 15 | 4 |
+| Red Snail | 45 | 8 |
 
 ## Running
 
@@ -37,6 +37,7 @@ py -m venv .venv
 | Down (on the ground) | Lie prone |
 | Alt | Jump |
 | Down + Alt | Drop to the platform below |
+| Left / Right + Alt (on a ladder) | Jump off the ladder |
 | Ctrl | Attack |
 | Esc | Quit |
 
@@ -64,9 +65,10 @@ maplefans/
   world/
     game_map.py         platforms, ladders, spawning
     physics.py          jumping, falling, landing
-    combat.py           hit checks and damage
+    combat.py           sword hits and damage from monsters
   ui/
     monster_hud.py      monster HP bars and name tags
+    player_hud.py       the player's HP bar
 tests/                  automated tests for the game rules
 maplethings/            images and music
 ```
@@ -81,7 +83,8 @@ flowchart TD
     B --> C["Move the player<br>entities/player.py, world/physics.py"]
     C --> D["Check attack hits<br>world/combat.py"]
     D --> E["Move the monsters<br>entities/monster.py"]
-    E --> F["Draw the map, monsters, HP bars and player<br>game.py, ui/"]
+    E --> G["Hurt the player if a monster touches them<br>world/combat.py"]
+    G --> F["Draw the map, monsters, HP bars and player<br>game.py, ui/"]
     F --> A
 ```
 
@@ -99,7 +102,7 @@ flowchart TD
 
    ```python
    GREEN_MUSHROOM = MonsterType(
-       name="Green Mushroom", folder="green mushroom", hp=25, width=56, height=52, speed=1,
+       name="Green Mushroom", folder="green mushroom", hp=25, damage=5, width=56, height=52, speed=1,
        move=Animation("move", (0, 1, 2, 3), 10),
        die=Animation("die1", (0, 1, 2, 3), 15, loop=False),
    )
@@ -116,8 +119,8 @@ flowchart TD
 
 ## Roadmap
 
-1. The player can get hurt: HP, damage from monsters, death
-2. Sound, NPCs and on-screen HP/EXP bars
+1. Hurt and death animations, and a way to get HP back
+2. Sound, NPCs and an EXP bar
 3. Quests, given by NPCs
 
 ## Credits & Disclaimer
