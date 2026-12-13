@@ -20,23 +20,26 @@ CLEARNESS = (255, 215, 175, 130, 90)
 
 def draw_chat_history(win: pygame.Surface, messages: tuple[str, ...]) -> None:
     """Draw the messages, from the oldest at the top to the newest at the bottom."""
-    if messages:
-        history = _history(messages)
-        win.blit(history, (CHAT_LINE.x, TOP - history.get_height()))
+    if not messages:
+        return
+    lines = _lines(messages)
+    longest = max(line.get_width() for line in lines)
+    shade = _shade(max(MIN_WIDTH, CHAT_PADDING + longest + TEXT_END), len(lines) * LINE_HEIGHT + 2 * PADDING)
+    win.blit(shade, (CHAT_LINE.x, TOP - shade.get_height()))
+    # Straight on the window: on the see-through shade, faint text would get too dark.
+    for age, line in enumerate(reversed(lines)):
+        win.blit(line, (CHAT_LINE.x + CHAT_PADDING, TOP - PADDING - (age + 1) * LINE_HEIGHT))
 
 
 @lru_cache(maxsize=1)
-def _history(messages: tuple[str, ...]) -> pygame.Surface:
+def _lines(messages: tuple[str, ...]) -> list[pygame.Surface]:
     lines = [chat_font().render(message, True, WHITE) for message in messages]
-    longest = max(line.get_width() for line in lines)
-    width = max(MIN_WIDTH, CHAT_PADDING + longest + TEXT_END)
-    history = _shade(width, len(lines) * LINE_HEIGHT + 2 * PADDING)
-    for age, line in enumerate(reversed(lines)):
-        line.set_alpha(CLEARNESS[age])
-        history.blit(line, (CHAT_PADDING, history.get_height() - PADDING - (age + 1) * LINE_HEIGHT))
-    return history
+    for line, clearness in zip(reversed(lines), CLEARNESS):
+        line.set_alpha(clearness)
+    return lines
 
 
+@lru_cache(maxsize=1)
 def _shade(width: int, height: int) -> pygame.Surface:
     shade = pygame.Surface((width, height), pygame.SRCALPHA)
     for y in range(height):

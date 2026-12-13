@@ -33,12 +33,14 @@ def test_longest_messages_fit_on_the_screen():
 
 
 def test_older_messages_are_fainter():
-    win = drawn(*["HHHH"] * 5)
+    win = pygame.Surface((1280, 720))  # black, like a dark part of the map
+    draw_chat_history(win, ("HHHH",) * 5)
     brightest = []
     for row in range(5):
         top = TOP - PADDING - (5 - row) * LINE_HEIGHT
-        brightest.append(max(sum(win.get_at((x, y))[:3]) * win.get_at((x, y)).a
+        brightest.append(max(win.get_at((x, y))[0]
                              for x in range(CHAT_LINE.x, CHAT_LINE.x + 60) for y in range(top, top + LINE_HEIGHT)))
+    assert brightest[0] > 80  # the oldest one can still be read
     assert brightest == sorted(brightest) and len(set(brightest)) == 5
 
 
