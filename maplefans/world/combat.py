@@ -44,11 +44,11 @@ def body_box(player: Player) -> pygame.Rect:
 
 
 def hurt_player(player: Player, monsters: list[Monster]) -> None:
-    """Make the player lose HP when a living monster touches them. Of several, the strongest one hurts."""
+    """Make the player lose HP when a harmful monster touches them. Of several, the strongest one hurts."""
     if player.safe_ticks > 0:
         return
     box = body_box(player)
-    touching = [monster for monster in monsters if monster.alive and touches(box, monster)]
+    touching = [monster for monster in monsters if monster.harmful and touches(box, monster)]
     if touching:
         strongest = max(touching, key=lambda monster: monster.kind.damage)
         player.take_damage(strongest.rng.randint(*strongest.kind.damage))

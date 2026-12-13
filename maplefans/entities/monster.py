@@ -56,6 +56,11 @@ class Monster(Entity):
         return self.state is not MonsterState.DYING
 
     @property
+    def harmful(self) -> bool:
+        """True when touching it hurts. A monster that is still fading in does not."""
+        return self.alive and self.age >= APPEAR_TICKS
+
+    @property
     def provoked(self) -> bool:
         return self.alive and self.chase_ticks > 0
 
