@@ -4,6 +4,7 @@ import pygame
 from maplefans.settings import FPS
 
 MAX_LENGTH = 60
+HISTORY_LENGTH = 5  # how many messages the list shows while typing
 BUBBLE_TICKS = 5 * FPS
 ENTER_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER)
 # Holding Backspace deletes one letter, waits, and then keeps deleting.
@@ -17,6 +18,7 @@ class Chat:
         self.text = ""
         self.message = ""  # the last one that was sent
         self.message_age = 0  # frames since it was sent
+        self.history: tuple[str, ...] = ()  # the latest messages, the newest last
         self.erasing = False  # Backspace is held
         self.erase_ticks = 0  # how long it has been held
 
@@ -60,6 +62,7 @@ class Chat:
         if self.text.strip():
             self.message = self.text
             self.message_age = 0
+            self.history = (*self.history, self.text.strip())[-HISTORY_LENGTH:]
         self._close()
 
     def _close(self) -> None:

@@ -10,7 +10,7 @@ Explore a map, climb ladders, jump between platforms and fight snails.
 - **Player**: 50 HP and 50 MP; walk, jump, climb ladders, lie prone and attack, all animated
 - **Combat**: every swing deals a random 4-6 damage, on the ground or once per jump
 - **Levels**: kills give EXP, and a level up fills HP and MP; dying costs some EXP
-- **Text bar**: type a message and it shows in a speech bubble above the character
+- **Text bar**: type a message and it shows in a speech bubble above the character; while you type, your last 5 messages are listed
 - **Monsters**: three types that walk around, hurt you when they touch you, chase you after being hit, and respawn
 - **Map**: one map with platforms at different heights and two ladders
 
@@ -77,6 +77,7 @@ maplefans/
     monster_hud.py      monster HP bars and name tags
     status_bar.py       the bar at the bottom: portrait, level, text bar, HP, MP, EXP
     speech_bubble.py    the message above the player
+    chat_history.py     the latest messages, shown while typing
 tests/                  automated tests for the game rules
 maplethings/            images and music
 ```
@@ -92,7 +93,7 @@ flowchart TD
     C --> D["Check attack hits<br>world/combat.py"]
     D --> E["Move the monsters<br>entities/monster.py"]
     E --> G["Hurt the player if a monster touches them<br>world/combat.py"]
-    G --> F["Draw the map, monsters, player, speech bubble and status bar<br>game.py, ui/"]
+    G --> F["Draw the map, monsters, player, speech bubble, latest messages and status bar<br>game.py, ui/"]
     F --> A
 ```
 

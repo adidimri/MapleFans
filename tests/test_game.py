@@ -137,3 +137,17 @@ def test_bubble_is_drawn_for_300_frames(game, monkeypatch):
         game.update(Actions())
         game.draw()
     assert drawn == ["h"] * 300
+
+
+def test_latest_messages_show_only_while_typing(game, monkeypatch):
+    shown = []
+    monkeypatch.setattr("maplefans.game.draw_chat_history", lambda win, messages: shown.append(messages))
+    game.handle_events([down(ENTER), down(pygame.K_a, "a"), down(ENTER)])
+    game.draw()
+    assert shown == []
+    game.handle_events([down(ENTER)])
+    game.draw()
+    assert shown == [("a",)]
+    game.handle_events([down(ESCAPE)])
+    game.draw()
+    assert shown == [("a",)]

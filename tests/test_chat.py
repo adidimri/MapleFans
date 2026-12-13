@@ -136,3 +136,26 @@ def test_typing_keeps_the_old_bubble(chat):
     chat.press(ENTER, "\r")
     type_text(chat, "sec")
     assert chat.bubble == "first"
+
+
+def test_history_keeps_the_last_5_messages_with_the_newest_last(chat):
+    assert chat.history == ()
+    for number in range(1, 8):
+        send(chat, f"message {number}")
+    assert chat.history == tuple(f"message {number}" for number in range(3, 8))
+
+
+def test_history_has_only_sent_messages(chat):
+    send(chat, "sent")
+    send(chat, "   ")
+    chat.press(ENTER, "\r")
+    type_text(chat, "not sent")
+    chat.press(ESCAPE, "\x1b")
+    assert chat.history == ("sent",)
+
+
+def test_history_stays_after_the_bubble_is_gone(chat):
+    send(chat, "hello")
+    for _ in range(1000):
+        chat.update()
+    assert chat.bubble == "" and chat.history == ("hello",)

@@ -6,6 +6,7 @@ from maplefans.chat import Chat
 from maplefans.controls import Actions, read_actions
 from maplefans.data.maps import SNAIL_HILL
 from maplefans.entities.player import Player
+from maplefans.ui.chat_history import draw_chat_history
 from maplefans.ui.monster_hud import draw_monster_hud
 from maplefans.ui.speech_bubble import draw_speech_bubble
 from maplefans.ui.status_bar import StatusBar
@@ -68,4 +69,6 @@ class Game:
         self.player.draw(self.win)
         if self.chat.bubble:
             draw_speech_bubble(self.win, self.player, self.chat.bubble)
+        if self.chat.open:
+            draw_chat_history(self.win, self.chat.history)
         self.status_bar.draw(self.win, self.player, self.chat)
