@@ -53,6 +53,7 @@ class Player(Entity):
         self.state = PlayerState.STAND
         self.platform = platform
         self.ladder: Ladder | None = None
+        self.dropped_from: Platform | None = None  # ignored until the next landing
         self.jump_counter = JUMP_START
         # The direction a jump or fall carries the player, whichever way they turn.
         self.momentum: Direction | None = None
@@ -96,6 +97,8 @@ class Player(Entity):
             return
 
         if actions.jump:
+            if self.state is PlayerState.PRONE:
+                self._drop(game_map)
             self._jump()
         if self.state is PlayerState.JUMP:
             self._rise(actions)
@@ -118,6 +121,7 @@ class Player(Entity):
                     return
                 self.y = ladder.top
             self.ladder = ladder
+            self.dropped_from = None
             self.air_attack_used = False
             self.state = PlayerState.CLIMB
 
@@ -138,6 +142,13 @@ class Player(Entity):
             # Holding the key while rising lets the player turn the jump around.
             self.momentum = self.direction
 
+    def _drop(self, game_map: GameMap) -> None:
+        """Fall through the platform, if there is another one below."""
+        platforms = game_map.data.platforms
+        if any(p.y > self.platform.y and physics.is_over(p, self.x, self.width) for p in platforms):
+            self.dropped_from = self.platform
+            self.state = PlayerState.FALL
+
     def _rise(self, actions: Actions) -> None:
         self.y -= physics.rise_step(self.jump_counter)
         self.jump_counter -= 1
@@ -148,7 +159,8 @@ class Player(Entity):
 
     def _fall(self, actions: Actions, game_map: GameMap) -> None:
         self._steer(actions)
-        platform = physics.find_landing(game_map.data.platforms, self.x, self.y, self.width)
+        platforms = tuple(p for p in game_map.data.platforms if p is not self.dropped_from)
+        platform = physics.find_landing(platforms, self.x, self.y, self.width)
         if platform is not None:
             self._land(platform)
         else:
@@ -174,6 +186,7 @@ class Player(Entity):
     def _land(self, platform: Platform) -> None:
         self.y = physics.standing_y(platform)
         self.platform = platform
+        self.dropped_from = None
         self.jump_counter = JUMP_START
         self.momentum = None
         self.steering_locked = False

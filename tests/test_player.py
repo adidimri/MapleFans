@@ -93,3 +93,47 @@ def test_climbing_down_from_the_platform_above(player, hold, number, top, below)
     hold(150, down=True)
     hold(5)
     assert (player.state, player.y) == (PlayerState.STAND, standing_y(platforms[below]))
+
+
+def test_down_and_jump_drops_to_the_platform_below(player, hold):
+    player.x, player.y, player.platform = 700, standing_y(MIDDLE), MIDDLE
+    hold(5, down=True)
+    hold(3, down=True, jump=True)
+    assert player.state is PlayerState.FALL
+    hold(60)
+    assert (player.state, player.y) == (PlayerState.STAND, GROUND_Y)
+
+
+def test_platform_can_be_landed_on_again_after_dropping_through_it(player, hold):
+    player.x, player.y, player.platform = 700, standing_y(MIDDLE), MIDDLE
+    hold(5, down=True)
+    hold(3, down=True, jump=True)
+    hold(60)
+    player.y, player.state = standing_y(MIDDLE) - 30, PlayerState.FALL
+    hold(40)
+    assert player.y == standing_y(MIDDLE)
+
+
+@pytest.mark.parametrize("platform", SNAIL_HILL.platforms[1:])
+def test_dropping_always_lands_on_something(player, hold, game_map, platform):
+    for x in range(max(20, platform.left - player.width), min(1220, platform.right) + 1):
+        if game_map.ladder_at(x, standing_y(platform)):
+            continue  # holding down takes the ladder instead
+        player.x, player.y, player.platform = x, standing_y(platform), platform
+        player.state = PlayerState.PRONE
+        hold(1, down=True, jump=True)
+        hold(100)
+        assert player.state is PlayerState.STAND, f"never landed from x={x}"
+        assert player.y > standing_y(platform)
+
+
+def test_ladder_grabbed_after_a_drop_leads_back_to_the_same_platform(player, hold):
+    ladder = SNAIL_HILL.ladders[0]
+    player.x, player.y, player.platform = ladder.x + 20, standing_y(MIDDLE), MIDDLE
+    hold(5, down=True)
+    hold(1, down=True, jump=True)
+    hold(8)
+    player.x = ladder.x
+    hold(60, up=True)
+    hold(5)
+    assert (player.state, player.y) == (PlayerState.STAND, standing_y(MIDDLE))

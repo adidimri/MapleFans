@@ -81,6 +81,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - Each swing deals one random value from the player's `damage_range` (4-6 for now) and hits each monster at most once. Holding Ctrl keeps swinging.
 - Attacking on the ground stops the player. In the air the jump or fall continues, and only one attack is allowed until landing or grabbing a ladder.
 - No attacking on ladders.
+- Down + Alt drops through a platform to the one below. On the ground it does nothing.
 - A jump from standing cannot be steered. Turning around in the air halves the speed.
 - A monster that was hit is pushed back, then chases the player for 30 seconds.
 
@@ -103,5 +104,4 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 
 Remove each one once it is fixed.
 
-- Down + Alt seems meant to drop through a platform, but does nothing.
 - There are no female ladder images; the male ones are always used.

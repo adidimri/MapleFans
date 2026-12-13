@@ -36,6 +36,7 @@ py -m venv .venv
 | Up / Down | Climb ladder |
 | Down (on the ground) | Lie prone |
 | Alt | Jump |
+| Down + Alt | Drop to the platform below |
 | Ctrl | Attack |
 | Esc | Quit |
 
