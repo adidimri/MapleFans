@@ -50,6 +50,8 @@ Project agents are in `.claude/agents/`:
 - `animation`: sprites, frames, animation speed and alignment.
 - `ui`: everything drawn on top of the world, such as bars, name tags, dialogs and menus.
 - `quests`: quest design, dialog, balancing and progress tracking.
+- `security`: checks all the code for security problems and bugs. It only reports; it never changes files.
+- `architecture`: checks how the project is organized and which file depends on which. It only reports; it never changes files.
 
 ## Architecture
 
