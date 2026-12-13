@@ -7,16 +7,18 @@ Explore a map, climb ladders, jump between platforms and fight snails.
 
 ## Features
 
-- **Player**: 50 HP; walk, jump, climb ladders, lie prone and attack, all animated
+- **Player**: 50 HP and 50 MP; walk, jump, climb ladders, lie prone and attack, all animated
 - **Combat**: every swing deals a random 4-6 damage, on the ground or once per jump
+- **Levels**: kills give EXP, and a level up fills HP and MP; dying costs some EXP
+- **Text bar**: type a message and it shows in a speech bubble above the character
 - **Monsters**: three types that walk around, hurt you when they touch you, chase you after being hit, and respawn
 - **Map**: one map with platforms at different heights and two ladders
 
-| Monster | HP | Damage |
-| --- | --- | --- |
-| Snail | 8 | 1-3 |
-| Blue Snail | 15 | 3-5 |
-| Red Snail | 45 | 6-10 |
+| Monster | HP | Damage | EXP |
+| --- | --- | --- | --- |
+| Snail | 8 | 1-3 | 2 |
+| Blue Snail | 15 | 3-5 | 4 |
+| Red Snail | 45 | 6-10 | 8 |
 
 ## Running
 
@@ -39,7 +41,10 @@ py -m venv .venv
 | Down + Alt | Drop to the platform below |
 | Left / Right + Alt (on a ladder) | Jump off the ladder |
 | Ctrl | Attack |
-| Esc | Quit |
+| Enter | Open the text bar; press again to send the message |
+| Esc | Close the text bar without sending, or quit the game when it is closed |
+
+While you are typing, the other keys do not move the character. The game goes on, so watch out for monsters.
 
 ## Architecture
 
@@ -53,10 +58,12 @@ maplefans/
   settings.py           screen size, FPS, physics numbers
   game.py               window and main loop
   controls.py           turns keys into actions
+  chat.py               typing a message
   assets.py             loads each image once
   animation.py          animation for the player and monsters
   data/
     monsters.py         one entry per monster
+    levels.py           EXP each level needs
     maps.py             one entry per map
   entities/
     entity.py           shared: position, size, direction
@@ -65,10 +72,11 @@ maplefans/
   world/
     game_map.py         platforms, ladders, spawning
     physics.py          jumping, falling, landing
-    combat.py           sword hits and damage from monsters
+    combat.py           sword hits, EXP and damage from monsters
   ui/
     monster_hud.py      monster HP bars and name tags
-    player_hud.py       the player's HP bar
+    status_bar.py       the bar at the bottom: portrait, level, text bar, HP, MP, EXP
+    speech_bubble.py    the message above the player
 tests/                  automated tests for the game rules
 maplethings/            images and music
 ```
@@ -79,12 +87,12 @@ The game runs at 60 frames per second. `Game` in `game.py` repeats these steps:
 
 ```mermaid
 flowchart TD
-    A["Read the keys<br>controls.py"] --> B["Remove dead monsters, spawn new ones<br>world/game_map.py"]
+    A["Read the keys<br>controls.py, chat.py"] --> B["Remove dead monsters, spawn new ones<br>world/game_map.py"]
     B --> C["Move the player<br>entities/player.py, world/physics.py"]
     C --> D["Check attack hits<br>world/combat.py"]
     D --> E["Move the monsters<br>entities/monster.py"]
     E --> G["Hurt the player if a monster touches them<br>world/combat.py"]
-    G --> F["Draw the map, monsters, HP bars and player<br>game.py, ui/"]
+    G --> F["Draw the map, monsters, player, speech bubble and status bar<br>game.py, ui/"]
     F --> A
 ```
 
@@ -102,7 +110,7 @@ flowchart TD
 
    ```python
    GREEN_MUSHROOM = MonsterType(
-       name="Green Mushroom", folder="green mushroom", hp=25, damage=(4, 6), width=56, height=52, speed=1,
+       name="Green Mushroom", folder="green mushroom", hp=25, damage=(4, 6), exp=5, width=56, height=52, speed=1,
        move=Animation("move", (0, 1, 2, 3), 10),
        die=Animation("die1", (0, 1, 2, 3), 15, loop=False),
    )
@@ -120,7 +128,7 @@ flowchart TD
 ## Roadmap
 
 1. Hurt and death animations, and a way to get HP back
-2. Sound, NPCs and an EXP bar
+2. Sound and NPCs
 3. Quests, given by NPCs
 
 ## Credits & Disclaimer
