@@ -26,7 +26,7 @@ class Hero:
         self.hit_left = False
         self.alert_left = False
         self.alert_right = False
-        self.time_alert = 0
+        self.time_alert = 0.0
         self.injured_right = False
         self.injured_left = False
         self.climb = False
