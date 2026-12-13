@@ -1,5 +1,7 @@
 import pygame
+import pytest
 
+from maplefans import assets
 from maplefans.data.maps import SNAIL_HILL
 from maplefans.entities.player import SAFE_TICKS, PlayerState
 from maplefans.ui.player_hud import BAR, HP_RED, draw_player_hud
@@ -10,9 +12,9 @@ def test_player_starts_with_50_hp(player):
     assert (player.hp, player.max_hp) == (50, 50)
 
 
-def test_player_is_safe_for_a_second_and_a_half_after_getting_hurt(player, hold):
+def test_player_is_safe_for_three_quarters_of_a_second_after_getting_hurt(player, hold):
     player.take_damage(8)
-    for _ in range(90):
+    for _ in range(45):
         player.take_damage(8)
         assert player.hp == 42
         hold(1)
@@ -59,14 +61,13 @@ def test_hp_bar_shows_how_much_is_left(player):
     assert abs(red_pixels() - full / 2) <= 1
 
 
-def test_blinking_does_not_change_the_shared_image(player, hold):
-    def drawn() -> bytes:
-        win = pygame.Surface((1280, 720), pygame.SRCALPHA)
-        player.draw(win)
-        return pygame.image.tobytes(win, "RGBA")
-
-    normal = drawn()
-    player.safe_ticks = 6
-    assert drawn() != normal
-    player.safe_ticks = 0
-    assert drawn() == normal
+@pytest.mark.parametrize("keys", [{}, {"right": True}, {"jump": True}, {"down": True}, {"attack": True}])
+def test_hurt_face_shows_for_three_quarters_of_a_second(player, hold, keys):
+    hold(1, **keys)
+    assert "/default/" in player.image_path()
+    player.take_damage(2)
+    for _ in range(45):
+        assert "/hit/" in player.image_path()
+        assert (assets.ASSETS / player.image_path()).exists()
+        hold(1, **keys)
+    assert "/default/" in player.image_path()

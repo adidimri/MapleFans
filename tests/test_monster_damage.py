@@ -50,8 +50,8 @@ def test_jumping_over_a_monster_is_safe(player, hold):
     assert player.hp == 50
 
 
-def test_standing_in_a_monster_hurts_every_second_and_a_half(player, hold):
-    for _ in range(181):
+def test_standing_in_a_monster_hurts_every_three_quarters_of_a_second(player, hold):
+    for _ in range(91):
         hurt_player(player, [monster_at(player.x)])
         hold(1)
     assert player.hp == 50 - 3 * 2

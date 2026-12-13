@@ -45,10 +45,9 @@ ATTACKS = (
 
 MAX_HP = 50
 DAMAGE_RANGE = (4, 6)
-# After getting hurt the player blinks and cannot be hurt again for a while.
-SAFE_TICKS = FPS * 3 // 2
-BLINK_TICKS = 6
-BLINK_ALPHA = 90
+# After getting hurt the player shows a hurt face and cannot be hurt again for a while.
+SAFE_TICKS = FPS * 3 // 4
+HURT_FACE = "hit"
 # After an attack the player stays in a fighting stance for a while.
 ALERT_TICKS = 3 * FPS
 
@@ -318,11 +317,7 @@ class Player(Entity):
 
     def draw(self, win: pygame.Surface) -> None:
         image = assets.load_image(self.image_path())
-        position = (self._image_left(image), self._image_top(image))
-        if self.safe_ticks // BLINK_TICKS % 2:
-            image = image.copy()  # the original is shared
-            image.set_alpha(BLINK_ALPHA)
-        win.blit(image, position)
+        win.blit(image, (self._image_left(image), self._image_top(image)))
 
     def _image_left(self, image: pygame.Surface) -> float:
         """Where the image starts, so that the body stays in place whatever its width."""
@@ -342,15 +337,17 @@ class Player(Entity):
         if self.animator.animation == CLIMB:
             # Only the male character has ladder images.
             return f"characters/left/male/regular/ladder/{self.animator.frame}.png"
-        return assets.frame_path(self._folder(self.direction), self.animator.animation, self.animator.frame)
+        face = HURT_FACE if self.safe_ticks > 0 else self.face
+        return assets.frame_path(self._folder(self.direction, face), self.animator.animation, self.animator.frame)
 
-    def _folder(self, direction: Direction) -> str:
-        return f"characters/{direction.value}/{self.sex}/{self.clothes}/{self.face}/0"
+    def _folder(self, direction: Direction, face: str) -> str:
+        return f"characters/{direction.value}/{self.sex}/{self.clothes}/{face}/0"
 
     def preload_images(self) -> None:
         for direction in Direction:
             for animation in (WALK, STAND, JUMP, PRONE, ALERT, *(attack.animation for attack in ATTACKS)):
-                assets.preload(self._folder(direction), animation)
+                for face in (self.face, HURT_FACE):
+                    assets.preload(self._folder(direction, face), animation)
 
 
 def _pressed(actions: Actions, direction: Direction) -> bool:
