@@ -127,7 +127,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 ## Assets (`maplethings/`)
 
 - Player: `characters/<left|right>/<sex>/<clothes>/<face>/0/<action>_<n>.png`
-- Player on a ladder: `characters/left/<sex>/regular/ladder/<n>.png`. The female ones were drawn for this game, from the male ones.
+- Player on a ladder: `characters/left/<sex>/regular/ladder/<n>.png`. They are `swingOF_1` without the weapon, and its mirror image.
 - Monster: `monster/<left|right>/<name>/<action>_<n>.png`, with actions `move`, `stand`, `hit1`, `die1`
 - Speech bubble: `skills/character talk/`, with corners `nw ne sw se`, edges `n e s w`, center `c` and `arrow`
 - Map: `maps/<n>.jpg`, except 2 and 35, which are `.png`.
