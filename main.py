@@ -319,8 +319,8 @@ while run:
             if monster.alive:
                 x = monster.hit_box[0]
                 y = monster.hit_box[1]
-                height = monster.hit_box[2]
-                width = monster.hit_box[3]
+                height = monster.hit_box[3]
+                width = monster.hit_box[2]
                 if height < player.height:
                     if player.weapon_box[1] <= y <= player.weapon_box[1] + player.weapon_box[3] or player.weapon_box[1] <= y + height <= player.weapon_box[1] +player.weapon_box[3]:
                         if width < player.width:
