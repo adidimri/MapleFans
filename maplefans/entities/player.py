@@ -2,6 +2,7 @@
 import random
 from dataclasses import dataclass
 from enum import Enum, auto
+from itertools import product
 
 import pygame
 
@@ -44,6 +45,22 @@ ATTACKS = (
     Attack(Animation("stabO2", (0, 1), 26, loop=False, ahead=(2, 29)), hit_position=1, reach=27),
 )
 
+# The female images have other sizes, so these replace `ahead` and `below` for her.
+# Measured so that her head leans exactly as far as his. An action without numbers is 0.
+FEMALE_AHEAD: dict[str, tuple[int, ...]] = {
+    "walk1": (1, 8, 1, 0, 1),
+    "stand1": (2, 1, 0, 1),
+    "prone": (9, 9),
+    "alert": (7, 7, 7, 7),
+    "swingO1": (7, 7, 8),
+    "swingO2": (4, 5, 8),
+    "swingO3": (6, 33, 8),
+    "stabO1": (5, 39),
+    "stabO2": (6, 35),
+}
+FEMALE_BELOW: dict[str, tuple[int, ...]] = {"swingO2": (0, 0, 14)}
+FEMALE_EXTRA_HEIGHT = 5  # pixels, while standing
+
 MAX_HP = 50
 MAX_MP = 50
 DAMAGE_RANGE = (4, 6)
@@ -57,6 +74,16 @@ BLINK_BRIGHTNESS = 50  # percent
 ALERT_TICKS = 3 * FPS
 
 
+class Sex(Enum):
+    """Only changes how the player looks. The values are the image folders."""
+    MALE = "male"
+    FEMALE = "female"
+
+    @property
+    def other(self) -> "Sex":
+        return Sex.MALE if self is Sex.FEMALE else Sex.FEMALE
+
+
 class PlayerState(Enum):
     STAND = auto()
     WALK = auto()
@@ -67,7 +94,7 @@ class PlayerState(Enum):
 
 
 class Player(Entity):
-    def __init__(self, x: float, platform: Platform, sex: str = "male", clothes: str = "regular",
+    def __init__(self, x: float, platform: Platform, sex: Sex = Sex.MALE, clothes: str = "regular",
                  face: str = "default", rng: random.Random | None = None) -> None:
         super().__init__(x, physics.standing_y(platform), 49, 72, STAND)
         self.speed = 2
@@ -329,6 +356,17 @@ class Player(Entity):
         """True in the dark parts of the blinking. It starts dark."""
         return self.safe_ticks > 0 and (SAFE_TICKS - self.safe_ticks) // BLINK_TICKS % 2 == 0
 
+    # Looks
+
+    def switch_sex(self) -> None:
+        """Change only the images. The player goes on with whatever they are doing."""
+        self.sex = self.sex.other
+
+    @property
+    def head_y(self) -> float:
+        """The top of the images while standing, such as for a speech bubble."""
+        return self.y - (FEMALE_EXTRA_HEIGHT if self.sex is Sex.FEMALE else 0)
+
     # Drawing
 
     def _animate(self) -> None:
@@ -357,30 +395,47 @@ class Player(Entity):
         if self.state is PlayerState.CLIMB:
             return self.x
         if self.direction is Direction.LEFT:
-            return self.x - self.animator.ahead
-        return self.x + self.width + self.animator.ahead - image.get_width()
+            return self.x - self._ahead
+        return self.x + self.width + self._ahead - image.get_width()
 
     def _image_top(self, image: pygame.Surface) -> float:
         """Where the image starts, so that the feet stay on the ground whatever its height."""
         if self.state is PlayerState.CLIMB:
             return self.y
-        return self.y + self.height + self.animator.below - image.get_height()
+        return self.y + self.height + self._below - image.get_height()
+
+    @property
+    def _ahead(self) -> int:
+        return self._female_offset(FEMALE_AHEAD) if self.sex is Sex.FEMALE else self.animator.ahead
+
+    @property
+    def _below(self) -> int:
+        return self._female_offset(FEMALE_BELOW) if self.sex is Sex.FEMALE else self.animator.below
+
+    def _female_offset(self, offsets: dict[str, tuple[int, ...]]) -> int:
+        numbers = offsets.get(self.animator.animation.action)
+        return numbers[self.animator.position] if numbers else 0
 
     def image_path(self) -> str:
         if self.animator.animation == CLIMB:
-            # Only the male character has ladder images.
-            return f"characters/left/male/regular/ladder/{self.animator.frame}.png"
+            return self.ladder_path(self.sex, self.animator.frame)
         face = HURT_FACE if self.safe_ticks > SAFE_TICKS - HURT_FACE_TICKS else self.face
-        return assets.frame_path(self.image_folder(self.direction, face), self.animator.animation, self.animator.frame)
+        return assets.frame_path(self.image_folder(self.direction, self.sex, face), self.animator.animation, self.animator.frame)
 
-    def image_folder(self, direction: Direction, face: str) -> str:
-        return f"characters/{direction.value}/{self.sex}/{self.clothes}/{face}/0"
+    def ladder_path(self, sex: Sex, frame: int) -> str:
+        return f"characters/left/{sex.value}/regular/ladder/{frame}.png"
+
+    def image_folder(self, direction: Direction, sex: Sex, face: str) -> str:
+        return f"characters/{direction.value}/{sex.value}/{self.clothes}/{face}/0"
 
     def preload_images(self) -> None:
-        for direction in Direction:
-            for animation in (WALK, STAND, JUMP, PRONE, ALERT, *(attack.animation for attack in ATTACKS)):
-                for face in (self.face, HURT_FACE):
-                    assets.preload(self.image_folder(direction, face), animation)
+        """Load the images of both sexes, because the player can switch at any time."""
+        animations = (WALK, STAND, JUMP, PRONE, ALERT, *(attack.animation for attack in ATTACKS))
+        for sex in Sex:
+            for frame in CLIMB.frames:
+                assets.load_image(self.ladder_path(sex, frame))
+            for direction, animation, face in product(Direction, animations, (self.face, HURT_FACE)):
+                assets.preload(self.image_folder(direction, sex, face), animation)
 
 
 def _pressed(actions: Actions, direction: Direction) -> bool:

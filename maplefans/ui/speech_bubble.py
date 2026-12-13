@@ -24,14 +24,14 @@ def draw_speech_bubble(win: pygame.Surface, player: Player, message: str) -> Non
     arrow = assets.load_image(f"{FOLDER}/arrow.png")
     place = arrow.get_rect(left=round(player.x) + player.width // 2, top=box.bottom - CORNER)
     place.right = min(place.right, box.right - CORNER)
-    if place.bottom <= player.y:  # at the top of the screen there is no room for it
+    if place.bottom <= player.head_y:  # at the top of the screen there is no room for it
         win.blit(arrow, place)
 
 
 def bubble_box(size: tuple[int, int], player: Player) -> pygame.Rect:
     """Where the bubble goes: above the player's head, but always inside the window."""
     box = pygame.Rect((0, 0), size)
-    box.midbottom = round(player.x) + player.width // 2, round(player.y) - GAP - ARROW_BELOW
+    box.midbottom = round(player.x) + player.width // 2, round(player.head_y) - GAP - ARROW_BELOW
     return box.clamp(pygame.Rect((0, 0), SCREEN_SIZE))
 
 

@@ -3,10 +3,19 @@ import pytest
 
 from maplefans import assets
 from maplefans.entities.entity import Direction
-from maplefans.entities.player import ALERT, ATTACKS, JUMP, PRONE, STAND, WALK
+from maplefans.entities.player import (
+    ALERT, ATTACKS, CLIMB, FEMALE_AHEAD, FEMALE_BELOW, JUMP, PRONE, STAND, WALK, PlayerState, Sex,
+)
 
 MAX_LEAN = 8
-FACE = pygame.Rect(8, 18, 18, 14)  # in the standing image facing left; nothing ever covers it
+# A part of the head that nothing ever covers, in the first standing image facing left.
+HEAD = {Sex.MALE: pygame.Rect(8, 18, 18, 14), Sex.FEMALE: pygame.Rect(28, 5, 7, 8)}
+
+
+@pytest.fixture(params=Sex, ids=lambda sex: sex.value)
+def player(player, request):
+    player.sex = request.param
+    return player
 
 
 def drawn(player) -> pygame.Surface:
@@ -21,11 +30,11 @@ def drawn_bottom(player) -> int:
 
 
 def face_x(player) -> int:
-    """Where the player's face is on screen. The same face is in every image."""
-    standing = assets.load_image(f"characters/{player.direction.value}/male/regular/default/0/stand1_0.png")
-    area = FACE.copy()
+    """Where the player's head is on screen. The same head is in every image."""
+    standing = assets.load_image(f"characters/{player.direction.value}/{player.sex.value}/regular/default/0/stand1_0.png")
+    area = HEAD[player.sex].copy()
     if player.direction is Direction.RIGHT:
-        area.right = standing.get_width() - FACE.left
+        area.right = standing.get_width() - area.left
     face = pygame.image.tobytes(standing.subsurface(area), "RGBA")
     win = drawn(player)
     body = win.get_bounding_rect()
@@ -38,9 +47,9 @@ def face_x(player) -> int:
 
 
 def shoes_bottom(player) -> int:
-    """The lowest row with a black shoe sole: several black pixels side by side."""
+    """The lowest row with a black shoe sole: several black pixels side by side, below the body."""
     win = drawn(player)
-    area = win.get_bounding_rect()
+    area = win.get_bounding_rect().clip((player.x, 0, player.width, win.get_height()))
     for y in range(area.bottom - 1, area.top, -1):
         run = 0
         for x in range(area.left, area.right):
@@ -95,6 +104,28 @@ def test_feet_stay_on_the_ground_in_every_attack(player, attack, direction):
     for _ in attack.animation.frames:
         assert shoes_bottom(player) == ground
         player.animator.tick += attack.animation.ticks
+
+
+@pytest.mark.parametrize("direction", Direction)
+def test_switching_keeps_the_feet_on_the_ground(player, direction):
+    player.direction = direction
+    before = shoes_bottom(player)
+    player.switch_sex()
+    assert shoes_bottom(player) == before
+
+
+def test_climbing_shows_the_ladder_images_of_the_player(player):
+    player.state = PlayerState.CLIMB
+    player.animator.restart(CLIMB)
+    assert player.image_path() == f"characters/left/{player.sex.value}/regular/ladder/1.png"
+    assert drawn(player).get_bounding_rect().height > 70
+
+
+def test_female_offsets_have_one_number_per_image():
+    animations = {a.action: a for a in (WALK, STAND, JUMP, PRONE, ALERT, *(attack.animation for attack in ATTACKS))}
+    for offsets in (FEMALE_AHEAD, FEMALE_BELOW):
+        for action, numbers in offsets.items():
+            assert len(numbers) == len(animations[action].frames)
 
 
 def test_offsets_have_one_number_per_image():

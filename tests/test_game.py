@@ -4,8 +4,9 @@ import pytest
 
 from maplefans.controls import Actions
 from maplefans.data.maps import SNAIL_HILL
-from maplefans.entities.player import PlayerState
+from maplefans.entities.player import PlayerState, Sex
 from maplefans.game import Game
+from maplefans.ui.status_bar import PORTRAIT, TOP
 
 ENTER, ESCAPE, BACKSPACE = pygame.K_RETURN, pygame.K_ESCAPE, pygame.K_BACKSPACE
 ALL_KEYS = [{"left": True}, {"right": True}, {"jump": True}, {"down": True}, {"attack": True}]
@@ -28,6 +29,59 @@ def down(key: int, character: str = "") -> pygame.event.Event:
 
 def up(key: int) -> pygame.event.Event:
     return pygame.event.Event(pygame.KEYUP, key=key)
+
+
+def click(position: tuple[int, int], button: int = pygame.BUTTON_LEFT) -> pygame.event.Event:
+    return pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=position, button=button)
+
+
+ON_PORTRAIT = PORTRAIT.move(0, TOP).center
+
+
+def test_clicking_the_portrait_switches_between_male_and_female(game):
+    assert game.player.sex is Sex.MALE
+    game.handle_events([click(ON_PORTRAIT)])
+    assert game.player.sex is Sex.FEMALE
+    game.handle_events([click(ON_PORTRAIT)])
+    assert game.player.sex is Sex.MALE
+
+
+def test_only_a_left_click_on_the_portrait_switches(game):
+    box = PORTRAIT.move(0, TOP)
+    outside = [(box.left - 1, box.centery), (box.right, box.centery), (box.centerx, box.top - 1), (600, 300)]
+    game.handle_events([click(place) for place in outside])
+    game.handle_events([click(ON_PORTRAIT, button) for button in (pygame.BUTTON_MIDDLE, pygame.BUTTON_RIGHT, 4, 5)])
+    assert game.player.sex is Sex.MALE
+
+
+@pytest.mark.parametrize("keys", [{}, *ALL_KEYS])
+def test_switching_changes_nothing_but_the_looks(game, keys):
+    player = game.player
+    player.hp, player.mp, player.level, player.exp = 23, 31, 4, 57
+    for _ in range(10):
+        game.update(Actions(**keys))
+    before = {name: value for name, value in vars(player).items() if name != "sex"}
+    tick, animation = player.animator.tick, player.animator.animation
+    game.handle_events([click(ON_PORTRAIT)])
+    assert {name: value for name, value in vars(player).items() if name != "sex"} == before
+    assert (player.animator.tick, player.animator.animation) == (tick, animation)
+    assert player.sex is Sex.FEMALE
+    game.draw()
+
+
+def test_switching_works_on_a_ladder(game):
+    game.player.x, game.player.y = SNAIL_HILL.ladders[0].x, 430
+    for _ in range(5):
+        game.update(Actions(up=True))
+    game.handle_events([click(ON_PORTRAIT)])
+    assert game.player.state is PlayerState.CLIMB and "/female/" in game.player.image_path()
+    game.draw()
+
+
+def test_switching_works_while_typing(game):
+    game.handle_events([down(ENTER), down(pygame.K_a, "a"), click(ON_PORTRAIT)])
+    assert game.player.sex is Sex.FEMALE
+    assert game.chat.open and game.chat.text == "a"
 
 
 def test_escape_quits_when_not_typing(game):

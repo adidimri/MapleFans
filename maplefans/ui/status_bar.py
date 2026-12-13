@@ -61,6 +61,11 @@ LEVEL_TEXT_SIZES = (24, 20, 16, 12, 10)
 LEVEL_TEXT_WIDTH = LEVEL_BOX.width - 6
 
 
+def on_portrait(position: tuple[int, int]) -> bool:
+    """True if this place in the window, such as the mouse, is on the portrait."""
+    return PORTRAIT.move(0, TOP).collidepoint(position)
+
+
 class StatusBar:
     def __init__(self) -> None:
         self.portrait = Animator(STAND)  # always breathes, whatever the player is doing
@@ -81,7 +86,7 @@ class StatusBar:
         _draw_gauge(bar, EXP_GAUGE, EXP_GOLD, player.exp_percent, 100, f"{player.exp_percent}%")
 
     def _draw_portrait(self, bar: pygame.Surface, player: Player) -> None:
-        folder = player.image_folder(Direction.RIGHT, player.face)
+        folder = player.image_folder(Direction.RIGHT, player.sex, player.face)
         image = _portrait_image(assets.frame_path(folder, STAND, self.portrait.frame))
         bar.blit(image, image.get_rect(midbottom=(PORTRAIT.centerx, PORTRAIT.bottom - 2)))
 

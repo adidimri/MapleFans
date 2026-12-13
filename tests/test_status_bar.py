@@ -79,6 +79,12 @@ def test_portrait_ignores_what_the_player_does(bar, player, hold, keys):
     assert portrait(bar, player) == calm
 
 
+def test_portrait_shows_the_chosen_sex(bar, player):
+    male = portrait(bar, player)
+    player.switch_sex()
+    assert portrait(bar, player) != male
+
+
 def test_drawing_does_not_change_the_portrait(bar, player):
     for _ in range(200):
         drawn(bar, player)
