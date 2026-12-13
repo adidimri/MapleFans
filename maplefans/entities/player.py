@@ -115,6 +115,7 @@ class Player(Entity):
             self.x = ladder.x
             if self.state is PlayerState.JUMP:
                 self.momentum = None
+                self.jump_counter = JUMP_START  # the jump ends here, so a fall starts from zero speed
             if self.y < ladder.top:  # standing or jumping just above the ladder
                 if step < 0:
                     self.state = PlayerState.FALL
@@ -122,6 +123,7 @@ class Player(Entity):
                 self.y = ladder.top
             self.ladder = ladder
             self.dropped_from = None
+            self.jump_counter = JUMP_START
             self.air_attack_used = False
             self.state = PlayerState.CLIMB
 
