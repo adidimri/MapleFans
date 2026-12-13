@@ -30,11 +30,11 @@ def filled(win, gauge) -> int:
     return sum(win.get_at((x, TOP + row)) != empty.get_at((x, row)) for x in range(gauge.left, gauge.right))
 
 
-def test_bar_covers_only_the_bottom_48_pixels(bar, player):
+def test_bar_covers_only_the_bottom_60_pixels(bar, player):
     win = drawn(bar, player)
-    assert win.subsurface((0, 0, 1280, 672)).get_bounding_rect().size == (1280, 672)
-    assert all(win.get_at((x, y))[:3] == (0, 0, 0) for x in range(0, 1280, 40) for y in range(0, 672, 24))
-    assert TOP == 672
+    assert win.subsurface((0, 0, 1280, 660)).get_bounding_rect().size == (1280, 660)
+    assert all(win.get_at((x, y))[:3] == (0, 0, 0) for x in range(0, 1280, 40) for y in range(0, 660, 24))
+    assert TOP == 660
 
 
 @pytest.mark.parametrize("gauge, name, most", [(HP_GAUGE, "hp", 50), (MP_GAUGE, "mp", 50), (EXP_GAUGE, "exp", 100)])
