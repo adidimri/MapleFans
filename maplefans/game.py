@@ -38,8 +38,7 @@ class Game:
     def update(self, actions: Actions) -> None:
         self.map.update_spawns()
         self.player.update(actions, self.map)
-        if actions.attack:
-            attack_monsters(self.player, self.map.monsters)
+        attack_monsters(self.player, self.map.monsters)
         self.map.update_monsters(self.player.x)
 
     def draw(self) -> None:

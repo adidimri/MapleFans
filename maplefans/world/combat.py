@@ -5,7 +5,6 @@ from maplefans.entities.entity import Direction, Entity
 from maplefans.entities.monster import Monster
 from maplefans.entities.player import Player
 
-DAMAGE = 1
 # How far behind the player's left edge a swing to the left reaches.
 LEFT_REACH = 50
 
@@ -30,7 +29,11 @@ def touches(box: pygame.Rect, entity: Entity) -> bool:
 
 
 def attack_monsters(player: Player, monsters: list[Monster]) -> None:
+    """Hurt the monsters the current swing touches. A swing hits each monster once."""
+    if not player.attacking:
+        return
     box = weapon_box(player)
     for monster in monsters:
-        if monster.alive and touches(box, monster):
-            monster.take_hit(DAMAGE, push=player.direction)
+        if monster.alive and monster not in player.hit_by_swing and touches(box, monster):
+            player.hit_by_swing.add(monster)
+            monster.take_hit(player.swing_damage, push=player.direction)

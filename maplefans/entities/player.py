@@ -27,8 +27,7 @@ ATTACKS = (
     Animation("stabO2", (0, 1), 26, loop=False),
 )
 
-# The attack lasts this long after the key is released.
-ATTACK_TICKS = round(0.8 * FPS)
+DAMAGE_RANGE = (4, 6)
 # After an attack the player stays in a fighting stance for a while.
 ALERT_TICKS = 3 * FPS
 
@@ -59,7 +58,10 @@ class Player(Entity):
         self.momentum: Direction | None = None
         # A jump from standing goes straight up and cannot be steered.
         self.steering_locked = False
+        self.damage_range = DAMAGE_RANGE
         self.attack_ticks = 0
+        self.swing_damage = 0
+        self.hit_by_swing: set[Entity] = set()
         self.alert_ticks = 0
 
     @property
@@ -188,14 +190,19 @@ class Player(Entity):
     # Attacking
 
     def _update_attack(self, actions: Actions) -> None:
-        if actions.attack:
-            if not self.attacking:
-                self.animator.restart(self.rng.choice(ATTACKS))
-            self.attack_ticks = ATTACK_TICKS
-        elif self.attacking:
+        if self.attacking:
             self.attack_ticks -= 1
             if not self.attacking:
                 self.alert_ticks = ALERT_TICKS
+        if actions.attack and not self.attacking:
+            self._start_swing()
+
+    def _start_swing(self) -> None:
+        animation = self.rng.choice(ATTACKS)
+        self.animator.restart(animation)
+        self.attack_ticks = animation.length
+        self.swing_damage = self.rng.randint(*self.damage_range)
+        self.hit_by_swing.clear()
 
     # Drawing
 
@@ -204,8 +211,7 @@ class Player(Entity):
             self.animator.play(CLIMB)  # moves only while climbing, see _climb
             return
         if self.attacking:
-            if self.animator.finished or self.animator.animation not in ATTACKS:
-                self.animator.restart(self.rng.choice(ATTACKS))
+            pass  # the swing was chosen in _start_swing
         elif self.in_air:
             self.animator.play(JUMP)
         elif self.state is PlayerState.PRONE:
