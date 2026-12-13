@@ -13,18 +13,20 @@ from maplefans.settings import FPS, JUMP_START, MAP_LEFT_EDGE, MAP_RIGHT_EDGE
 from maplefans.world import physics
 from maplefans.world.game_map import GameMap
 
-WALK = Animation("walk1", (0, 1, 2, 3, 2), 9, loop_from=1)
+# `ahead` keeps the body in place. It is measured by finding the head of the standing
+# image in each image. In an attack the head leans ahead with the torso, up to 8 pixels.
+WALK = Animation("walk1", (0, 1, 2, 3, 2), 9, loop_from=1, ahead=(0, 4, 0, 0, 0))
 STAND = Animation("stand1", (0, 1, 2, 1), 30)
 JUMP = Animation("jump", (0,), 1)
-PRONE = Animation("prone", (0, 1), 30)
-ALERT = Animation("alert", (0, 1, 2, 3), 20)
+PRONE = Animation("prone", (0, 1), 30, ahead=(3, 3))
+ALERT = Animation("alert", (0, 1, 2, 3), 20, ahead=(2, 2, 2, 2))
 CLIMB = Animation("ladder", (1, 2), 15)
 ATTACKS = (
-    Animation("swingO1", (0, 1, 2), 13, loop=False),
-    Animation("swingO2", (0, 1, 2), 13, loop=False),
-    Animation("swingO3", (0, 1, 2), 13, loop=False),
-    Animation("stabO1", (0, 1), 26, loop=False),
-    Animation("stabO2", (0, 1), 26, loop=False),
+    Animation("swingO1", (0, 1, 2), 13, loop=False, ahead=(7, 7, 8)),
+    Animation("swingO2", (0, 1, 2), 13, loop=False, ahead=(0, 5, 8)),
+    Animation("swingO3", (0, 1, 2), 13, loop=False, ahead=(2, 27, 8)),
+    Animation("stabO1", (0, 1), 26, loop=False, ahead=(1, 32)),
+    Animation("stabO2", (0, 1), 26, loop=False, ahead=(2, 29)),
 )
 
 DAMAGE_RANGE = (4, 6)
@@ -247,7 +249,15 @@ class Player(Entity):
         image = assets.load_image(self.image_path())
         # Keep the feet in place when an image is shorter than the player.
         gap = 0 if self.state is PlayerState.CLIMB else max(0, self.height - image.get_height())
-        win.blit(image, (self.x, self.y + gap))
+        win.blit(image, (self._image_left(image), self.y + gap))
+
+    def _image_left(self, image: pygame.Surface) -> float:
+        """Where the image starts, so that the body stays in place whatever its width."""
+        if self.state is PlayerState.CLIMB:
+            return self.x
+        if self.direction is Direction.LEFT:
+            return self.x - self.animator.ahead
+        return self.x + self.width + self.animator.ahead - image.get_width()
 
     def image_path(self) -> str:
         if self.animator.animation == CLIMB:
