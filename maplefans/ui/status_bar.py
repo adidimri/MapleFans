@@ -46,9 +46,9 @@ CHAT_BUTTON = pygame.Rect(124, 4, 80, 22)
 CHAT_LINE = pygame.Rect(210, 4, WIDTH - MARGIN - 210, 22)
 CHAT_PADDING = 8
 HINT = "Press Enter to chat"
-GAUGE_TRAY = pygame.Rect(124, 30, WIDTH - MARGIN - 124, 28)
+GAUGE_TRAY = pygame.Rect(124, 30, 822, 28)
 GAUGE_TITLE_WIDTH = 38
-GAUGE_WIDTH = 328
+GAUGE_WIDTH = 220
 HP_GAUGE, MP_GAUGE, EXP_GAUGE = (
     pygame.Rect(172 + i * (GAUGE_WIDTH + GAUGE_TITLE_WIDTH + 14), 36, GAUGE_WIDTH, 16) for i in range(3)
 )
