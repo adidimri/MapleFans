@@ -10,7 +10,9 @@ from maplefans.animation import Animation
 from maplefans.controls import Actions
 from maplefans.data.maps import Ladder, Platform
 from maplefans.entities.entity import Direction, Entity
-from maplefans.settings import FPS, JUMP_SPEED, LADDER_TOP_REACH, MAP_LEFT_EDGE, MAP_RIGHT_EDGE
+from maplefans.settings import (
+    FPS, JUMP_SPEED, LADDER_JUMP_SPEED, LADDER_TOP_REACH, MAP_LEFT_EDGE, MAP_RIGHT_EDGE,
+)
 from maplefans.world import physics
 from maplefans.world.game_map import GameMap
 
@@ -68,6 +70,8 @@ class Player(Entity):
         self.platform = platform
         self.ladder: Ladder | None = None
         self.dropped_from: Platform | None = None  # ignored until the next landing
+        self.jumped_from: Ladder | None = None  # ignored until the next landing
+        self.jump_held = False  # the jump key was already down in the last frame
         self.fall_speed: float = 0  # pixels per second, negative while rising
         # The direction a jump or fall carries the player, whichever way they turn.
         self.momentum: Direction | None = None
@@ -101,12 +105,15 @@ class Player(Entity):
             self._move(actions, game_map)
         self._update_attack(actions)
         self._animate()
+        self.jump_held = actions.jump
 
     # Movement
 
     def _move(self, actions: Actions, game_map: GameMap) -> None:
         if self.state is PlayerState.PRONE and not actions.down:
             self.state = PlayerState.STAND
+        if self.state is PlayerState.CLIMB and actions.jump and not self.jump_held:
+            self._jump_off_ladder(actions)
         if actions.up and not self.attacking:
             self._climb(game_map, -self.speed)
         if actions.down and not self.in_air:
@@ -128,7 +135,7 @@ class Player(Entity):
     def _climb(self, game_map: GameMap, step: int) -> None:
         if self.state is not PlayerState.CLIMB:
             ladder = game_map.ladder_at(self.x, self.y)
-            if ladder is None:
+            if ladder is None or ladder is self.jumped_from:
                 return
             self.x = ladder.x
             if self.state is PlayerState.JUMP:
@@ -141,6 +148,7 @@ class Player(Entity):
                 self.y = ladder.top
             self.ladder = ladder
             self.dropped_from = None
+            self.jumped_from = None
             self.fall_speed = 0
             self.air_attack_used = False
             self.state = PlayerState.CLIMB
@@ -170,6 +178,18 @@ class Player(Entity):
         if self.state is PlayerState.JUMP:
             # Holding the key while rising lets the player turn the jump around.
             self.momentum = self.direction
+
+    def _jump_off_ladder(self, actions: Actions) -> None:
+        """Jump to the side of the pressed arrow key. Without one, stay on the ladder."""
+        if not (actions.left or actions.right):
+            return
+        self.direction = Direction.RIGHT if actions.right else Direction.LEFT
+        self.momentum = self.direction
+        self.steering_locked = False
+        self.jumped_from = self.ladder
+        self.ladder = None
+        self.state = PlayerState.JUMP
+        self.fall_speed = -LADDER_JUMP_SPEED
 
     def _drop(self, game_map: GameMap) -> None:
         """Fall through the platform, if there is another one below."""
@@ -211,6 +231,7 @@ class Player(Entity):
         self.y = physics.standing_y(platform)
         self.platform = platform
         self.dropped_from = None
+        self.jumped_from = None
         self.fall_speed = 0
         self.momentum = None
         self.steering_locked = False
