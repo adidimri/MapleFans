@@ -12,7 +12,7 @@ from maplefans.settings import FPS
 
 WANDER_SECONDS = (3, 7)
 CHASE_TICKS = 30 * FPS
-HURT_TICKS = FPS * 3 // 4
+HURT_TICKS = FPS * 6 // 10
 KNOCKBACK_TICKS = FPS // 4
 # A new monster starts invisible and fades in during this time.
 APPEAR_TICKS = FPS
