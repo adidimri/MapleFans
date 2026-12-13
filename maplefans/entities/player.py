@@ -10,7 +10,9 @@ from maplefans.animation import Animation
 from maplefans.controls import Actions
 from maplefans.data.maps import Ladder, Platform
 from maplefans.entities.entity import Direction, Entity
-from maplefans.settings import FPS, JUMP_START, MAP_LEFT_EDGE, MAP_RIGHT_EDGE
+from maplefans.settings import (
+    FPS, JUMP_SPEED, LADDER_JUMP_SPEED, LADDER_TOP_REACH, MAP_LEFT_EDGE, MAP_RIGHT_EDGE,
+)
 from maplefans.world import physics
 from maplefans.world.game_map import GameMap
 
@@ -34,13 +36,21 @@ CLIMB = Animation("ladder", (1, 2), 15)
 # front of the body, so they hit at the end of the slash, as far as the longest stab.
 ATTACKS = (
     Attack(Animation("swingO1", (0, 1, 2), 13, loop=False, ahead=(7, 7, 8)), hit_position=2, reach=30),
-    Attack(Animation("swingO2", (0, 1, 2), 13, loop=False, ahead=(0, 5, 8)), hit_position=2, reach=30),
+    Attack(Animation("swingO2", (0, 1, 2), 13, loop=False, ahead=(0, 5, 8), below=(0, 0, 10)),
+           hit_position=2, reach=30),
     Attack(Animation("swingO3", (0, 1, 2), 13, loop=False, ahead=(2, 27, 8)), hit_position=1, reach=25),
     Attack(Animation("stabO1", (0, 1), 26, loop=False, ahead=(1, 32)), hit_position=1, reach=30),
     Attack(Animation("stabO2", (0, 1), 26, loop=False, ahead=(2, 29)), hit_position=1, reach=27),
 )
 
+MAX_HP = 50
 DAMAGE_RANGE = (4, 6)
+# After getting hurt the player blinks and cannot be hurt again for a while.
+SAFE_TICKS = FPS * 3 // 2
+HURT_FACE_TICKS = FPS * 3 // 4
+HURT_FACE = "hit"
+BLINK_TICKS = 5  # how long each shaded and each normal part of the blinking lasts
+BLINK_BRIGHTNESS = 50  # percent
 # After an attack the player stays in a fighting stance for a while.
 ALERT_TICKS = 3 * FPS
 
@@ -64,10 +74,16 @@ class Player(Entity):
         self.face = face
         self.rng = rng or random.Random()
         self.state = PlayerState.STAND
+        self.start = (x, platform)  # where the player comes back after dying
+        self.max_hp = MAX_HP
+        self.hp = MAX_HP
+        self.safe_ticks = 0
         self.platform = platform
         self.ladder: Ladder | None = None
         self.dropped_from: Platform | None = None  # ignored until the next landing
-        self.jump_counter = JUMP_START
+        self.jumped_from: Ladder | None = None  # ignored until the next landing
+        self.jump_held = False  # the jump key was already down in the last frame
+        self.fall_speed: float = 0  # pixels per second, negative while rising
         # The direction a jump or fall carries the player, whichever way they turn.
         self.momentum: Direction | None = None
         # A jump from standing goes straight up and cannot be steered.
@@ -96,16 +112,20 @@ class Player(Entity):
     def update(self, actions: Actions, game_map: GameMap) -> None:
         self.x = min(max(self.x, MAP_LEFT_EDGE), MAP_RIGHT_EDGE)
         self.alert_ticks = max(0, self.alert_ticks - 1)
+        self.safe_ticks = max(0, self.safe_ticks - 1)
         if self.in_air or not self.attacking:
             self._move(actions, game_map)
         self._update_attack(actions)
         self._animate()
+        self.jump_held = actions.jump
 
     # Movement
 
     def _move(self, actions: Actions, game_map: GameMap) -> None:
         if self.state is PlayerState.PRONE and not actions.down:
             self.state = PlayerState.STAND
+        if self.state is PlayerState.CLIMB and actions.jump and not self.jump_held:
+            self._jump_off_ladder(actions)
         if actions.up and not self.attacking:
             self._climb(game_map, -self.speed)
         if actions.down and not self.in_air:
@@ -119,22 +139,20 @@ class Player(Entity):
             if self.state is PlayerState.PRONE:
                 self._drop(game_map)
             self._jump()
-        if self.state is PlayerState.JUMP:
-            self._rise(actions)
-        if self.state is PlayerState.FALL:
-            self._fall(actions, game_map)
+        if self.in_air:
+            self._fly(actions, game_map)
         if not self.in_air and not self.attacking:
             self._walk(actions)
 
     def _climb(self, game_map: GameMap, step: int) -> None:
         if self.state is not PlayerState.CLIMB:
             ladder = game_map.ladder_at(self.x, self.y)
-            if ladder is None:
+            if ladder is None or ladder is self.jumped_from:
                 return
             self.x = ladder.x
             if self.state is PlayerState.JUMP:
                 self.momentum = None
-                self.jump_counter = JUMP_START  # the jump ends here, so a fall starts from zero speed
+                self.fall_speed = 0  # the jump ends here
             if self.y < ladder.top:  # standing or jumping just above the ladder
                 if step < 0:
                     self.state = PlayerState.FALL
@@ -142,7 +160,8 @@ class Player(Entity):
                 self.y = ladder.top
             self.ladder = ladder
             self.dropped_from = None
-            self.jump_counter = JUMP_START
+            self.jumped_from = None
+            self.fall_speed = 0
             self.air_attack_used = False
             self.state = PlayerState.CLIMB
 
@@ -152,16 +171,37 @@ class Player(Entity):
             self.animator.play(CLIMB)
             self.animator.advance()
         else:
-            self.ladder = None
-            self.state = PlayerState.FALL
+            self._leave_ladder(game_map)
+
+    def _leave_ladder(self, game_map: GameMap) -> None:
+        """Step onto the platform at the top, or fall."""
+        self.ladder = None
+        self.state = PlayerState.FALL
+        platform = physics.find_landing(
+            game_map.data.platforms, self.x, self.y - LADDER_TOP_REACH, self.y, self.width)
+        if platform is not None:
+            self._land(platform)
 
     def _jump(self) -> None:
         if self.state in (PlayerState.STAND, PlayerState.WALK):
             self.steering_locked = self.state is PlayerState.STAND
             self.state = PlayerState.JUMP
+            self.fall_speed = -JUMP_SPEED
         if self.state is PlayerState.JUMP:
             # Holding the key while rising lets the player turn the jump around.
             self.momentum = self.direction
+
+    def _jump_off_ladder(self, actions: Actions) -> None:
+        """Jump to the side of the pressed arrow key. Without one, stay on the ladder."""
+        if not (actions.left or actions.right):
+            return
+        self.direction = Direction.RIGHT if actions.right else Direction.LEFT
+        self.momentum = self.direction
+        self.steering_locked = False
+        self.jumped_from = self.ladder
+        self.ladder = None
+        self.state = PlayerState.JUMP
+        self.fall_speed = -LADDER_JUMP_SPEED
 
     def _drop(self, game_map: GameMap) -> None:
         """Fall through the platform, if there is another one below."""
@@ -170,23 +210,18 @@ class Player(Entity):
             self.dropped_from = self.platform
             self.state = PlayerState.FALL
 
-    def _rise(self, actions: Actions) -> None:
-        self.y -= physics.rise_step(self.jump_counter)
-        self.jump_counter -= 1
+    def _fly(self, actions: Actions, game_map: GameMap) -> None:
+        """Jump or fall for one frame."""
         self._steer(actions)
-        if self.jump_counter < 0:
-            self.jump_counter = JUMP_START
-            self.state = PlayerState.FALL
-
-    def _fall(self, actions: Actions, game_map: GameMap) -> None:
-        self._steer(actions)
+        before = self.y
+        self.y, self.fall_speed = physics.fly(self.y, self.fall_speed)
+        if self.fall_speed < 0:
+            return
+        self.state = PlayerState.FALL
         platforms = tuple(p for p in game_map.data.platforms if p is not self.dropped_from)
-        platform = physics.find_landing(platforms, self.x, self.y, self.width)
+        platform = physics.find_landing(platforms, self.x, before, self.y, self.width)
         if platform is not None:
             self._land(platform)
-        else:
-            self.y += physics.fall_step(self.jump_counter)
-            self.jump_counter += 1
 
     def _steer(self, actions: Actions) -> None:
         """Move sideways in the air: full speed forward, half speed when facing back."""
@@ -208,7 +243,8 @@ class Player(Entity):
         self.y = physics.standing_y(platform)
         self.platform = platform
         self.dropped_from = None
-        self.jump_counter = JUMP_START
+        self.jumped_from = None
+        self.fall_speed = 0
         self.momentum = None
         self.steering_locked = False
         self.air_attack_used = False
@@ -244,6 +280,31 @@ class Player(Entity):
         self.swing_damage = self.rng.randint(*self.damage_range)
         self.hit_by_swing.clear()
 
+    # Life
+
+    def take_damage(self, damage: int) -> None:
+        """Lose HP, unless the player was hurt a moment ago."""
+        if self.safe_ticks > 0:
+            return
+        self.hp -= damage
+        self.safe_ticks = SAFE_TICKS
+        if self.hp <= 0:
+            self._start_again()
+
+    def _start_again(self) -> None:
+        self.hp = self.max_hp
+        self.x, platform = self.start
+        self.ladder = None
+        self.attack_ticks = 0
+        self.alert_ticks = 0
+        self._land(platform)
+        self.animator.play(STAND)
+
+    @property
+    def shaded(self) -> bool:
+        """True in the dark parts of the blinking. It starts dark."""
+        return self.safe_ticks > 0 and (SAFE_TICKS - self.safe_ticks) // BLINK_TICKS % 2 == 0
+
     # Drawing
 
     def _animate(self) -> None:
@@ -263,10 +324,9 @@ class Player(Entity):
         self.animator.advance()
 
     def draw(self, win: pygame.Surface) -> None:
-        image = assets.load_image(self.image_path())
-        # Keep the feet in place when an image is shorter than the player.
-        gap = 0 if self.state is PlayerState.CLIMB else max(0, self.height - image.get_height())
-        win.blit(image, (self._image_left(image), self.y + gap))
+        path = self.image_path()
+        image = assets.load_shaded_image(path, BLINK_BRIGHTNESS) if self.shaded else assets.load_image(path)
+        win.blit(image, (self._image_left(image), self._image_top(image)))
 
     def _image_left(self, image: pygame.Surface) -> float:
         """Where the image starts, so that the body stays in place whatever its width."""
@@ -276,19 +336,27 @@ class Player(Entity):
             return self.x - self.animator.ahead
         return self.x + self.width + self.animator.ahead - image.get_width()
 
+    def _image_top(self, image: pygame.Surface) -> float:
+        """Where the image starts, so that the feet stay on the ground whatever its height."""
+        if self.state is PlayerState.CLIMB:
+            return self.y
+        return self.y + self.height + self.animator.below - image.get_height()
+
     def image_path(self) -> str:
         if self.animator.animation == CLIMB:
             # Only the male character has ladder images.
             return f"characters/left/male/regular/ladder/{self.animator.frame}.png"
-        return assets.frame_path(self._folder(self.direction), self.animator.animation, self.animator.frame)
+        face = HURT_FACE if self.safe_ticks > SAFE_TICKS - HURT_FACE_TICKS else self.face
+        return assets.frame_path(self._folder(self.direction, face), self.animator.animation, self.animator.frame)
 
-    def _folder(self, direction: Direction) -> str:
-        return f"characters/{direction.value}/{self.sex}/{self.clothes}/{self.face}/0"
+    def _folder(self, direction: Direction, face: str) -> str:
+        return f"characters/{direction.value}/{self.sex}/{self.clothes}/{face}/0"
 
     def preload_images(self) -> None:
         for direction in Direction:
             for animation in (WALK, STAND, JUMP, PRONE, ALERT, *(attack.animation for attack in ATTACKS)):
-                assets.preload(self._folder(direction), animation)
+                for face in (self.face, HURT_FACE):
+                    assets.preload(self._folder(direction, face), animation)
 
 
 def _pressed(actions: Actions, direction: Direction) -> bool:

@@ -1,12 +1,12 @@
 import random
 
+import pygame
 import pytest
 
 from maplefans.data.maps import SNAIL_HILL, MapData, Platform
 from maplefans.data.monsters import SNAIL
 from maplefans.entities.entity import Direction
 from maplefans.entities.monster import CHASE_TICKS, HURT_TICKS, Monster, MonsterState
-from maplefans.settings import FPS
 from maplefans.world.game_map import RESPAWN_EVERY, GameMap
 
 FAR_AWAY = -10_000
@@ -36,9 +36,9 @@ def test_hit_monster_is_pushed_away_and_faces_the_attacker(snail, push):
     assert (snail.x - 500) * push.sign > 10
 
 
-def test_hurt_image_stays_for_one_second(snail):
+def test_hurt_image_stays_for_0_6_seconds(snail):
     snail.take_hit(1, Direction.RIGHT)
-    for _ in range(FPS):
+    for _ in range(36):
         snail.update(FAR_AWAY)
         assert snail.animator.animation == SNAIL.hurt
     snail.update(FAR_AWAY)
@@ -49,17 +49,17 @@ def test_hurt_image_stays_for_one_second(snail):
 @pytest.mark.parametrize("push", list(Direction))
 def test_knockback_is_15_pixels_in_the_first_quarter_second(snail, push):
     snail.take_hit(1, push)
-    for frame in range(1, FPS + 1):
+    for frame in range(1, 37):
         snail.update(FAR_AWAY)
         assert (snail.x - 500) * push.sign == min(frame, 15)
 
 
-def test_second_hit_restarts_the_hurt_second_and_pushes_again(snail):
+def test_second_hit_restarts_the_hurt_time_and_pushes_again(snail):
     snail.take_hit(1, Direction.RIGHT)
-    for _ in range(FPS - 10):
+    for _ in range(26):
         snail.update(FAR_AWAY)
     snail.take_hit(1, Direction.RIGHT)
-    for _ in range(FPS):
+    for _ in range(36):
         snail.update(FAR_AWAY)
         assert snail.animator.animation == SNAIL.hurt
     assert snail.x == 500 + 2 * 15
@@ -73,6 +73,34 @@ def test_killing_blow_while_hurt_starts_the_death_animation(snail):
     snail.take_hit(SNAIL.hp, Direction.RIGHT)
     assert snail.state is MonsterState.DYING
     assert snail.animator.animation == SNAIL.die
+
+
+def test_new_monster_fades_in_during_one_second(snail):
+    levels = [snail.opacity]
+    for _ in range(70):
+        snail.update(FAR_AWAY)
+        levels.append(snail.opacity)
+    assert levels[0] == 0
+    assert levels[30] == 50
+    assert levels[59] < 100
+    assert all(level == 100 for level in levels[60:])
+    assert levels == sorted(levels)
+
+
+def test_new_monster_is_drawn_see_through(snail):
+    def strongest_pixel() -> int:
+        win = pygame.Surface((1280, 720), pygame.SRCALPHA)
+        snail.draw(win)
+        bottom = snail.platform.y
+        return max(win.get_at((x, y)).a for x in range(500, 535) for y in range(bottom - 28, bottom))
+
+    seen = []
+    for age in (0, 30, 60):
+        snail.age = age
+        seen.append(strongest_pixel())
+    assert seen[0] == 0
+    assert abs(seen[1] - 128) <= 2
+    assert seen[2] == 255
 
 
 def test_hit_monster_chases_and_then_calms_down(snail):

@@ -12,6 +12,9 @@ class Animation:
     # How many pixels ahead of the body each image in `frames` starts, such as for an
     # outstretched sword. Only for drawing. Empty means 0 for every image.
     ahead: tuple[int, ...] = ()
+    # How many pixels each image in `frames` reaches below the feet, such as for a sword
+    # that points down. Only for drawing. Empty means 0 for every image.
+    below: tuple[int, ...] = ()
 
     @property
     def length(self) -> int:
@@ -59,3 +62,7 @@ class Animator:
     @property
     def ahead(self) -> int:
         return self.animation.ahead[self.position] if self.animation.ahead else 0
+
+    @property
+    def below(self) -> int:
+        return self.animation.below[self.position] if self.animation.below else 0

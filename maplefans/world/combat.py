@@ -1,9 +1,12 @@
-"""Attacks: who gets hit, and how hard."""
+"""Who gets hit: monsters by the sword, and the player by monsters."""
 import pygame
 
 from maplefans.entities.entity import Direction, Entity
 from maplefans.entities.monster import Monster
 from maplefans.entities.player import Player
+
+# The player's box also covers hair and sword. Their body is this much narrower on each side.
+BODY_INSET = 10
 
 
 def weapon_box(player: Player) -> pygame.Rect:
@@ -33,3 +36,19 @@ def attack_monsters(player: Player, monsters: list[Monster]) -> None:
         if monster.alive and monster not in player.hit_by_swing and touches(box, monster):
             player.hit_by_swing.add(monster)
             monster.take_hit(player.swing_damage, push=player.direction)
+
+
+def body_box(player: Player) -> pygame.Rect:
+    """The part of the player that a monster has to touch."""
+    return pygame.Rect(player.x + BODY_INSET, player.y, player.width - 2 * BODY_INSET, player.height)
+
+
+def hurt_player(player: Player, monsters: list[Monster]) -> None:
+    """Make the player lose HP when a harmful monster touches them. Of several, the strongest one hurts."""
+    if player.safe_ticks > 0:
+        return
+    box = body_box(player)
+    touching = [monster for monster in monsters if monster.harmful and touches(box, monster)]
+    if touching:
+        strongest = max(touching, key=lambda monster: monster.kind.damage)
+        player.take_damage(strongest.rng.randint(*strongest.kind.damage))

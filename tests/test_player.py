@@ -4,7 +4,7 @@ from maplefans.controls import Actions
 from maplefans.data.maps import SNAIL_HILL, Ladder, MapData, Platform
 from maplefans.entities.entity import Direction
 from maplefans.entities.player import PlayerState
-from maplefans.settings import JUMP_START, MAP_LEFT_EDGE
+from maplefans.settings import FPS, MAP_LEFT_EDGE, MAX_FALL_SPEED
 from maplefans.world.game_map import GameMap
 from maplefans.world.physics import standing_y
 
@@ -150,6 +150,24 @@ def test_standing_jump_keeps_its_length(player, hold):
     assert abs(frames - 37) <= 2
 
 
+def test_landing_is_smooth(player, hold):
+    # The player used to jump the last pixels to the platform in one frame.
+    player.x, player.y, player.platform = 700, standing_y(MIDDLE), MIDDLE
+    hold(5, down=True)
+    hold(1, down=True, jump=True)
+    while player.in_air:
+        height = player.y
+        hold(1)
+        assert 0 <= player.y - height <= MAX_FALL_SPEED / FPS + 0.001
+    assert player.y == GROUND_Y
+
+
+def test_jump_just_below_a_platform_does_not_pull_the_player_up(player, hold):
+    player.x, player.y, player.state = 700, standing_y(MIDDLE) + 10, PlayerState.FALL
+    hold(1)
+    assert player.y > standing_y(MIDDLE) + 10
+
+
 @pytest.mark.parametrize("rising_frames", range(1, 17))
 def test_leaving_a_ladder_grabbed_in_a_jump_never_moves_up(player, hold, rising_frames):
     ladder = SNAIL_HILL.ladders[0]
@@ -169,7 +187,7 @@ def test_leaving_a_ladder_grabbed_in_a_jump_never_moves_up(player, hold, rising_
 def test_holding_up_in_a_jump_above_a_ladder_never_moves_up(player):
     # No platform at the top of this ladder, so nothing hides a wrong fall.
     game_map = GameMap(MapData("", (Platform(0, 1250, 608, 0),), (Ladder(700, 300, 502),), (), 0))
-    player.y, player.state, player.jump_counter = 297, PlayerState.JUMP, JUMP_START - 5
+    player.y, player.state, player.fall_speed = 297, PlayerState.JUMP, -400
     for _ in range(100):
         height = player.y
         player.update(Actions(up=player.y < 300), game_map)
@@ -187,4 +205,4 @@ def test_fall_after_a_ladder_grabbed_in_a_fall_starts_slowly(player, hold):
         hold(1, down=True)
     height = player.y
     hold(2)
-    assert player.y - height <= 2
+    assert player.y - height < 3
