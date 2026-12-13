@@ -103,7 +103,6 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 
 Remove each one once it is fixed.
 
-- Lying prone, the player floats: the 44 px image is drawn from the same top corner as the 72 px standing one.
 - Pressing Down on the platform above a ladder does not climb down it. Climbing down works only from the middle of a ladder.
 - Down + Alt seems meant to drop through a platform, but does nothing.
 - There are no female ladder images; the male ones are always used.

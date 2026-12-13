@@ -228,7 +228,10 @@ class Player(Entity):
         self.animator.advance()
 
     def draw(self, win: pygame.Surface) -> None:
-        win.blit(assets.load_image(self.image_path()), (self.x, self.y))
+        image = assets.load_image(self.image_path())
+        # Keep the feet in place when an image is shorter than the player.
+        gap = 0 if self.state is PlayerState.CLIMB else max(0, self.height - image.get_height())
+        win.blit(image, (self.x, self.y + gap))
 
     def image_path(self) -> str:
         if self.animator.animation == CLIMB:
