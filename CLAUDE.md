@@ -16,6 +16,10 @@ Run from the project root, in PowerShell.
 - `test/` is git-ignored and holds only images. The automated tests are in `tests/`.
 - Run the tests and the type check before every commit.
 
+## Asking the user
+
+- If the user does not give the exact rules of a feature or fix (numbers, times, what happens when), ask before writing the code. Do not choose game rules yourself.
+
 ## Git rules
 
 - Work on branch `v4-13-12-26`, created from `develop`. Each version gets its own branch from `develop`.
