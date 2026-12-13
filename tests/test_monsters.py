@@ -75,33 +75,32 @@ def test_killing_blow_while_hurt_starts_the_death_animation(snail):
     assert snail.animator.animation == SNAIL.die
 
 
-def test_new_monster_goes_from_black_to_full_brightness_in_half_a_second(snail):
-    levels = [snail.brightness]
-    for _ in range(40):
+def test_new_monster_fades_in_during_one_second(snail):
+    levels = [snail.opacity]
+    for _ in range(70):
         snail.update(FAR_AWAY)
-        levels.append(snail.brightness)
+        levels.append(snail.opacity)
     assert levels[0] == 0
-    assert levels[15] == 50
-    assert levels[29] < 100
-    assert all(level == 100 for level in levels[30:])
+    assert levels[30] == 50
+    assert levels[59] < 100
+    assert all(level == 100 for level in levels[60:])
     assert levels == sorted(levels)
 
 
-def test_appearing_monster_is_drawn_darker(snail):
-    def light() -> int:
+def test_new_monster_is_drawn_see_through(snail):
+    def strongest_pixel() -> int:
         win = pygame.Surface((1280, 720), pygame.SRCALPHA)
         snail.draw(win)
-        area = win.get_bounding_rect()
-        assert area.size != (0, 0)  # visible as a dark shape, even at the start
-        return sum(sum(win.get_at((x, y))[:3])
-                   for x in range(area.left, area.right) for y in range(area.top, area.bottom))
+        bottom = snail.platform.y
+        return max(win.get_at((x, y)).a for x in range(500, 535) for y in range(bottom - 28, bottom))
 
     seen = []
-    for age in (0, 10, 20, 30):
+    for age in (0, 30, 60):
         snail.age = age
-        seen.append(light())
+        seen.append(strongest_pixel())
     assert seen[0] == 0
-    assert seen == sorted(set(seen))
+    assert abs(seen[1] - 128) <= 2
+    assert seen[2] == 255
 
 
 def test_hit_monster_chases_and_then_calms_down(snail):

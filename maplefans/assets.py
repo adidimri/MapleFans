@@ -25,6 +25,14 @@ def load_shaded_image(path: str, brightness: int) -> pygame.Surface:
     return image
 
 
+@lru_cache(maxsize=None)
+def load_faded_image(path: str, opacity: int) -> pygame.Surface:
+    """The same image, partly see-through. In percent: 0 is invisible, 100 is normal."""
+    image = load_image(path).copy()
+    image.set_alpha(round(255 * opacity / 100))
+    return image
+
+
 def frame_path(folder: str, animation: Animation, frame: int) -> str:
     return f"{folder}/{animation.action}_{frame}.png"
 
