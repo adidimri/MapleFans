@@ -6,6 +6,7 @@ from maplefans.controls import Actions, read_actions
 from maplefans.data.maps import SNAIL_HILL
 from maplefans.entities.player import Player
 from maplefans.ui.monster_hud import draw_monster_hud
+from maplefans.ui.player_hud import draw_player_hud
 from maplefans.world.combat import attack_monsters
 from maplefans.world.game_map import GameMap
 
@@ -47,3 +48,4 @@ class Game:
             if monster.provoked:
                 draw_monster_hud(self.win, monster)
         self.player.draw(self.win)
+        draw_player_hud(self.win, self.player)

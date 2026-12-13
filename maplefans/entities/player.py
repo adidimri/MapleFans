@@ -43,7 +43,12 @@ ATTACKS = (
     Attack(Animation("stabO2", (0, 1), 26, loop=False, ahead=(2, 29)), hit_position=1, reach=27),
 )
 
+MAX_HP = 50
 DAMAGE_RANGE = (4, 6)
+# After getting hurt the player blinks and cannot be hurt again for a while.
+SAFE_TICKS = FPS * 3 // 2
+BLINK_TICKS = 6
+BLINK_ALPHA = 90
 # After an attack the player stays in a fighting stance for a while.
 ALERT_TICKS = 3 * FPS
 
@@ -67,6 +72,10 @@ class Player(Entity):
         self.face = face
         self.rng = rng or random.Random()
         self.state = PlayerState.STAND
+        self.start = (x, platform)  # where the player comes back after dying
+        self.max_hp = MAX_HP
+        self.hp = MAX_HP
+        self.safe_ticks = 0
         self.platform = platform
         self.ladder: Ladder | None = None
         self.dropped_from: Platform | None = None  # ignored until the next landing
@@ -101,6 +110,7 @@ class Player(Entity):
     def update(self, actions: Actions, game_map: GameMap) -> None:
         self.x = min(max(self.x, MAP_LEFT_EDGE), MAP_RIGHT_EDGE)
         self.alert_ticks = max(0, self.alert_ticks - 1)
+        self.safe_ticks = max(0, self.safe_ticks - 1)
         if self.in_air or not self.attacking:
             self._move(actions, game_map)
         self._update_attack(actions)
@@ -268,6 +278,26 @@ class Player(Entity):
         self.swing_damage = self.rng.randint(*self.damage_range)
         self.hit_by_swing.clear()
 
+    # Life
+
+    def take_damage(self, damage: int) -> None:
+        """Lose HP, unless the player was hurt a moment ago."""
+        if self.safe_ticks > 0:
+            return
+        self.hp -= damage
+        self.safe_ticks = SAFE_TICKS
+        if self.hp <= 0:
+            self._start_again()
+
+    def _start_again(self) -> None:
+        self.hp = self.max_hp
+        self.x, platform = self.start
+        self.ladder = None
+        self.attack_ticks = 0
+        self.alert_ticks = 0
+        self._land(platform)
+        self.animator.play(STAND)
+
     # Drawing
 
     def _animate(self) -> None:
@@ -288,7 +318,11 @@ class Player(Entity):
 
     def draw(self, win: pygame.Surface) -> None:
         image = assets.load_image(self.image_path())
-        win.blit(image, (self._image_left(image), self._image_top(image)))
+        position = (self._image_left(image), self._image_top(image))
+        if self.safe_ticks // BLINK_TICKS % 2:
+            image = image.copy()  # the original is shared
+            image.set_alpha(BLINK_ALPHA)
+        win.blit(image, position)
 
     def _image_left(self, image: pygame.Surface) -> float:
         """Where the image starts, so that the body stays in place whatever its width."""

@@ -1,0 +1,72 @@
+import pygame
+
+from maplefans.data.maps import SNAIL_HILL
+from maplefans.entities.player import SAFE_TICKS, PlayerState
+from maplefans.ui.player_hud import BAR, HP_RED, draw_player_hud
+from maplefans.world.physics import standing_y
+
+
+def test_player_starts_with_50_hp(player):
+    assert (player.hp, player.max_hp) == (50, 50)
+
+
+def test_player_is_safe_for_a_second_and_a_half_after_getting_hurt(player, hold):
+    player.take_damage(8)
+    for _ in range(90):
+        player.take_damage(8)
+        assert player.hp == 42
+        hold(1)
+    player.take_damage(8)
+    assert player.hp == 34
+
+
+def test_player_without_hp_starts_again(player, hold):
+    ladder = SNAIL_HILL.ladders[0]
+    player.x, player.y, player.state = ladder.x, 430, PlayerState.FALL
+    hold(1, up=True)
+    player.hp = 3
+    player.take_damage(8)
+    assert player.hp == 50
+    assert (player.x, player.y) == (700, standing_y(SNAIL_HILL.platforms[0]))
+    assert player.state is PlayerState.STAND and player.ladder is None
+    assert player.safe_ticks == SAFE_TICKS
+
+
+def test_dying_ends_the_swing(player, hold):
+    hold(5, attack=True)
+    player.take_damage(50)
+    assert not player.attacking
+
+
+def test_getting_hurt_does_not_stop_a_jump(player, hold):
+    hold(5, jump=True)
+    height = player.y
+    player.take_damage(2)
+    hold(1)
+    assert player.state is PlayerState.JUMP and player.y < height
+
+
+def test_hp_bar_shows_how_much_is_left(player):
+    pygame.font.init()
+
+    def red_pixels() -> int:
+        win = pygame.Surface((1280, 720))
+        draw_player_hud(win, player)
+        return sum(win.get_at((x, BAR.top + 2))[:3] == HP_RED for x in range(BAR.left, BAR.right))
+
+    full = red_pixels()
+    player.hp = 25
+    assert abs(red_pixels() - full / 2) <= 1
+
+
+def test_blinking_does_not_change_the_shared_image(player, hold):
+    def drawn() -> bytes:
+        win = pygame.Surface((1280, 720), pygame.SRCALPHA)
+        player.draw(win)
+        return pygame.image.tobytes(win, "RGBA")
+
+    normal = drawn()
+    player.safe_ticks = 6
+    assert drawn() != normal
+    player.safe_ticks = 0
+    assert drawn() == normal
