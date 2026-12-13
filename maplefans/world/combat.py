@@ -28,7 +28,7 @@ def touches(box: pygame.Rect, entity: Entity) -> bool:
 
 
 def attack_monsters(player: Player, monsters: list[Monster]) -> None:
-    """Hurt the monsters the sword touches. A swing hits each monster once."""
+    """Hurt the monsters the sword touches. A swing hits each monster once. A kill gives EXP."""
     if not player.sword_hits:
         return
     box = weapon_box(player)
@@ -36,6 +36,8 @@ def attack_monsters(player: Player, monsters: list[Monster]) -> None:
         if monster.alive and monster not in player.hit_by_swing and touches(box, monster):
             player.hit_by_swing.add(monster)
             monster.take_hit(player.swing_damage, push=player.direction)
+            if not monster.alive:
+                player.gain_exp(monster.kind.exp)
 
 
 def body_box(player: Player) -> pygame.Rect:

@@ -8,6 +8,7 @@ import pygame
 from maplefans import assets
 from maplefans.animation import Animation
 from maplefans.controls import Actions
+from maplefans.data.levels import exp_lost_by_dying, exp_needed
 from maplefans.data.maps import Ladder, Platform
 from maplefans.entities.entity import Direction, Entity
 from maplefans.settings import (
@@ -44,6 +45,7 @@ ATTACKS = (
 )
 
 MAX_HP = 50
+MAX_MP = 50
 DAMAGE_RANGE = (4, 6)
 # After getting hurt the player blinks and cannot be hurt again for a while.
 SAFE_TICKS = FPS * 3 // 2
@@ -77,6 +79,10 @@ class Player(Entity):
         self.start = (x, platform)  # where the player comes back after dying
         self.max_hp = MAX_HP
         self.hp = MAX_HP
+        self.max_mp = MAX_MP
+        self.mp = MAX_MP  # nothing uses it yet
+        self.level = 1
+        self.exp = 0  # since the last level up
         self.safe_ticks = 0
         self.platform = platform
         self.ladder: Ladder | None = None
@@ -292,13 +298,31 @@ class Player(Entity):
             self._start_again()
 
     def _start_again(self) -> None:
-        self.hp = self.max_hp
+        self.exp = max(0, self.exp - exp_lost_by_dying(self.level))
+        self._restore()
         self.x, platform = self.start
         self.ladder = None
         self.attack_ticks = 0
         self.alert_ticks = 0
         self._land(platform)
         self.animator.play(STAND)
+
+    def _restore(self) -> None:
+        self.hp = self.max_hp
+        self.mp = self.max_mp
+
+    def gain_exp(self, amount: int) -> None:
+        """Get EXP, and go up a level when there is enough. The extra EXP is kept."""
+        self.exp += amount
+        while self.exp >= exp_needed(self.level):
+            self.exp -= exp_needed(self.level)
+            self.level += 1
+            self._restore()
+
+    @property
+    def exp_percent(self) -> int:
+        """How much of the current level is done, rounded down, so it never shows 100."""
+        return 100 * self.exp // exp_needed(self.level)
 
     @property
     def shaded(self) -> bool:
@@ -347,16 +371,16 @@ class Player(Entity):
             # Only the male character has ladder images.
             return f"characters/left/male/regular/ladder/{self.animator.frame}.png"
         face = HURT_FACE if self.safe_ticks > SAFE_TICKS - HURT_FACE_TICKS else self.face
-        return assets.frame_path(self._folder(self.direction, face), self.animator.animation, self.animator.frame)
+        return assets.frame_path(self.image_folder(self.direction, face), self.animator.animation, self.animator.frame)
 
-    def _folder(self, direction: Direction, face: str) -> str:
+    def image_folder(self, direction: Direction, face: str) -> str:
         return f"characters/{direction.value}/{self.sex}/{self.clothes}/{face}/0"
 
     def preload_images(self) -> None:
         for direction in Direction:
             for animation in (WALK, STAND, JUMP, PRONE, ALERT, *(attack.animation for attack in ATTACKS)):
                 for face in (self.face, HURT_FACE):
-                    assets.preload(self._folder(direction, face), animation)
+                    assets.preload(self.image_folder(direction, face), animation)
 
 
 def _pressed(actions: Actions, direction: Direction) -> bool:
