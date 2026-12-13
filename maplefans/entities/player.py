@@ -55,6 +55,9 @@ BLINK_TICKS = 5  # how long each shaded and each normal part of the blinking las
 BLINK_BRIGHTNESS = 50  # percent
 # After an attack the player stays in a fighting stance for a while.
 ALERT_TICKS = 3 * FPS
+# Every time the player rests this long, on the ground or on a ladder, they get HP back.
+RECOVER_TICKS = 10 * FPS
+RECOVER_HP = 10
 
 
 class PlayerState(Enum):
@@ -84,6 +87,7 @@ class Player(Entity):
         self.level = 1
         self.exp = 0  # since the last level up
         self.safe_ticks = 0
+        self.rest_ticks = 0  # how long the player has been resting
         self.platform = platform
         self.ladder: Ladder | None = None
         self.dropped_from: Platform | None = None  # ignored until the next landing
@@ -116,12 +120,14 @@ class Player(Entity):
         return self.attacking and self.animator.position == self.attack.hit_position
 
     def update(self, actions: Actions, game_map: GameMap) -> None:
+        before = (self.x, self.y)
         self.x = min(max(self.x, MAP_LEFT_EDGE), MAP_RIGHT_EDGE)
         self.alert_ticks = max(0, self.alert_ticks - 1)
         self.safe_ticks = max(0, self.safe_ticks - 1)
         if self.in_air or not self.attacking:
             self._move(actions, game_map)
         self._update_attack(actions)
+        self._recover(moved=(self.x, self.y) != before)
         self._animate()
         self.jump_held = actions.jump
 
@@ -296,8 +302,20 @@ class Player(Entity):
             return
         self.hp -= damage
         self.safe_ticks = SAFE_TICKS
+        self.rest_ticks = 0
         if self.hp <= 0:
             self._start_again()
+
+    def _recover(self, moved: bool) -> None:
+        """Count how long the player rests, and give HP back each time it is long enough."""
+        resting = self.state in (PlayerState.STAND, PlayerState.CLIMB) and not self.attacking and not moved
+        if not resting:
+            self.rest_ticks = 0
+            return
+        self.rest_ticks += 1
+        if self.rest_ticks == RECOVER_TICKS:
+            self.rest_ticks = 0
+            self.hp = min(self.max_hp, self.hp + RECOVER_HP)
 
     def _start_again(self) -> None:
         self.exp = max(0, self.exp - exp_lost_by_dying(self.level))
