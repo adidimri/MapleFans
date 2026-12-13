@@ -1,0 +1,84 @@
+import pytest
+
+from maplefans.data.maps import SNAIL_HILL
+from maplefans.entities.entity import Direction
+from maplefans.entities.player import PlayerState
+from maplefans.settings import MAP_LEFT_EDGE
+from maplefans.world.physics import standing_y
+
+GROUND_Y = standing_y(SNAIL_HILL.platforms[0])
+MIDDLE = SNAIL_HILL.platforms[4]
+
+
+@pytest.mark.parametrize("key, sign", [("right", 1), ("left", -1)])
+def test_walking(player, hold, key, sign):
+    hold(10, **{key: True})
+    assert player.x == 700 + 20 * sign
+    assert player.direction is Direction(key)
+    assert player.state is PlayerState.WALK
+    hold(1)
+    assert player.state is PlayerState.STAND
+
+
+def test_player_stops_at_the_map_edge(player, hold):
+    hold(1000, left=True)
+    hold(1)
+    assert player.x == MAP_LEFT_EDGE
+
+
+def test_standing_jump_goes_straight_up_and_lands(player, hold):
+    hold(1, jump=True)
+    hold(5, right=True)
+    assert player.state is PlayerState.JUMP and player.y < GROUND_Y
+    assert player.x == 700
+    hold(60)
+    assert (player.state, player.y) == (PlayerState.STAND, GROUND_Y)
+
+
+def test_running_jump_moves_forward(player, hold):
+    hold(2, right=True)
+    hold(1, right=True, jump=True)
+    start = player.x
+    hold(10, right=True)
+    assert player.x == start + 20
+
+
+def test_turning_in_the_air_slows_down_but_keeps_direction_of_travel(player, hold):
+    hold(2, right=True)
+    hold(1, right=True, jump=True)
+    start = player.x
+    hold(10, left=True)
+    assert player.x == start + 10
+    assert player.direction is Direction.LEFT
+
+
+def test_lying_prone(player, hold):
+    hold(5, down=True)
+    assert player.state is PlayerState.PRONE
+    hold(5, down=True, jump=True)
+    assert player.y == GROUND_Y
+    hold(1)
+    assert player.state is PlayerState.STAND
+
+
+def test_climbing_a_ladder_to_the_platform_above(player, hold):
+    ladder = SNAIL_HILL.ladders[0]
+    player.x = ladder.x + 10
+    hold(1, jump=True)
+    hold(30, up=True)
+    assert player.state is PlayerState.CLIMB and player.x == ladder.x
+    height = player.y
+    hold(10)
+    assert player.y == height
+    hold(150, up=True)
+    hold(5)
+    assert (player.state, player.y) == (PlayerState.STAND, standing_y(MIDDLE))
+
+
+def test_walking_off_an_edge_lands_on_the_platform_below(player, hold):
+    player.x, player.y, player.platform = MIDDLE.left, standing_y(MIDDLE), MIDDLE
+    hold(40, left=True)
+    assert player.state is PlayerState.FALL
+    hold(80)
+    below = SNAIL_HILL.platforms[3]
+    assert (player.state, player.y) == (PlayerState.STAND, standing_y(below))
