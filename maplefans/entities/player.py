@@ -34,7 +34,8 @@ CLIMB = Animation("ladder", (1, 2), 15)
 # front of the body, so they hit at the end of the slash, as far as the longest stab.
 ATTACKS = (
     Attack(Animation("swingO1", (0, 1, 2), 13, loop=False, ahead=(7, 7, 8)), hit_position=2, reach=30),
-    Attack(Animation("swingO2", (0, 1, 2), 13, loop=False, ahead=(0, 5, 8)), hit_position=2, reach=30),
+    Attack(Animation("swingO2", (0, 1, 2), 13, loop=False, ahead=(0, 5, 8), below=(0, 0, 10)),
+           hit_position=2, reach=30),
     Attack(Animation("swingO3", (0, 1, 2), 13, loop=False, ahead=(2, 27, 8)), hit_position=1, reach=25),
     Attack(Animation("stabO1", (0, 1), 26, loop=False, ahead=(1, 32)), hit_position=1, reach=30),
     Attack(Animation("stabO2", (0, 1), 26, loop=False, ahead=(2, 29)), hit_position=1, reach=27),
@@ -264,9 +265,7 @@ class Player(Entity):
 
     def draw(self, win: pygame.Surface) -> None:
         image = assets.load_image(self.image_path())
-        # Keep the feet in place when an image is shorter than the player.
-        gap = 0 if self.state is PlayerState.CLIMB else max(0, self.height - image.get_height())
-        win.blit(image, (self._image_left(image), self.y + gap))
+        win.blit(image, (self._image_left(image), self._image_top(image)))
 
     def _image_left(self, image: pygame.Surface) -> float:
         """Where the image starts, so that the body stays in place whatever its width."""
@@ -275,6 +274,12 @@ class Player(Entity):
         if self.direction is Direction.LEFT:
             return self.x - self.animator.ahead
         return self.x + self.width + self.animator.ahead - image.get_width()
+
+    def _image_top(self, image: pygame.Surface) -> float:
+        """Where the image starts, so that the feet stay on the ground whatever its height."""
+        if self.state is PlayerState.CLIMB:
+            return self.y
+        return self.y + self.height + self.animator.below - image.get_height()
 
     def image_path(self) -> str:
         if self.animator.animation == CLIMB:
