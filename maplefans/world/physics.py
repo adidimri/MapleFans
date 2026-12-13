@@ -1,6 +1,8 @@
 """Jumping, falling and landing."""
 from maplefans.data.maps import Platform
-from maplefans.settings import FALL_POWER, JUMP_POWER, JUMP_START, LANDING_DISTANCE, STANDING_HEIGHT
+from maplefans.settings import (
+    FALL_POWER, JUMP_POWER, JUMP_START, LANDING_DISTANCE, MAX_FALL_STEP, STANDING_HEIGHT,
+)
 
 
 def rise_step(counter: int) -> int:
@@ -10,7 +12,7 @@ def rise_step(counter: int) -> int:
 
 def fall_step(counter: int) -> int:
     """How many pixels a fall goes down in this frame."""
-    return round((counter - JUMP_START) ** 2 * FALL_POWER)
+    return min(MAX_FALL_STEP, round((counter - JUMP_START) ** 2 * FALL_POWER))
 
 
 def standing_y(platform: Platform) -> int:

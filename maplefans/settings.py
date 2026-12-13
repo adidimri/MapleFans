@@ -19,6 +19,8 @@ JUMP_START = 17
 JUMP_POWER = 0.05
 FALL_POWER = 0.04
 LANDING_DISTANCE = 15
+# Falling faster than this could skip past a platform between two frames.
+MAX_FALL_STEP = 2 * LANDING_DISTANCE - 1
 
 LADDER_GRAB_DISTANCE = 15
 # How far above the top of a ladder the player can still reach it.
