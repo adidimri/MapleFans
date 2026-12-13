@@ -42,7 +42,9 @@ py -m venv .venv
 
 ## Architecture
 
-The game is split into small modules with one job each:
+The game is split into small modules with one job each.
+
+### Files
 
 ```
 main.py                 starts the game
@@ -69,12 +71,41 @@ tests/                  automated tests for the game rules
 maplethings/            images and music
 ```
 
-Main ideas:
+### What happens in each frame
+
+The game runs at 60 frames per second. `Game` in `game.py` repeats these steps:
+
+```mermaid
+flowchart TD
+    A["Read the keys<br>controls.py"] --> B["Remove dead monsters, spawn new ones<br>world/game_map.py"]
+    B --> C["Move the player<br>entities/player.py, world/physics.py"]
+    C --> D["Check attack hits<br>world/combat.py"]
+    D --> E["Move the monsters<br>entities/monster.py"]
+    E --> F["Draw the map, monsters, HP bars and player<br>game.py, ui/"]
+    F --> A
+```
+
+### Main ideas
 
 - **One loop, three steps**: every frame reads input, updates the game, then draws it. Drawing never changes the game.
 - **States instead of flags**: the player has one state (such as walking, jumping or climbing) and one direction.
 - **Data separate from code**: adding a monster or a map means adding its images and one data entry.
 - **Testable rules**: jumping, climbing and damage can be tested without opening a window.
+
+### Adding a monster
+
+1. Put its images in `maplethings/monster/left/<folder>/` and `maplethings/monster/right/<folder>/`.
+2. Describe it in `maplefans/data/monsters.py`. The numbers in an `Animation` are the images in the order they are shown, then how many frames each one stays on screen:
+
+   ```python
+   GREEN_MUSHROOM = MonsterType(
+       name="Green Mushroom", folder="green mushroom", hp=25, width=56, height=52, speed=1,
+       move=Animation("move", (0, 1, 2, 3), 10),
+       die=Animation("die1", (0, 1, 2, 3), 15, loop=False),
+   )
+   ```
+
+3. Add it to the `monsters` of a map in `maplefans/data/maps.py`.
 
 ## Tests
 
