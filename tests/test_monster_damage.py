@@ -55,12 +55,12 @@ def test_jumping_over_a_monster_is_safe(player, hold):
     assert player.hp == 50
 
 
-def test_standing_in_a_monster_hurts_every_three_quarters_of_a_second(player, hold):
+def test_standing_in_a_monster_hurts_every_second_and_a_half(player, hold):
     hurt_at = []
-    for frame in range(91):
+    for frame in range(181):
         before = player.hp
         hurt_player(player, [monster_at(player.x)])
         if player.hp < before:
             hurt_at.append(frame)
         hold(1)
-    assert hurt_at == [0, 45, 90]
+    assert hurt_at == [0, 90, 180]

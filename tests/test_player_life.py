@@ -12,9 +12,9 @@ def test_player_starts_with_50_hp(player):
     assert (player.hp, player.max_hp) == (50, 50)
 
 
-def test_player_is_safe_for_three_quarters_of_a_second_after_getting_hurt(player, hold):
+def test_player_is_safe_for_a_second_and_a_half_after_getting_hurt(player, hold):
     player.take_damage(8)
-    for _ in range(45):
+    for _ in range(90):
         player.take_damage(8)
         assert player.hp == 42
         hold(1)
@@ -77,10 +77,10 @@ def test_player_blinks_between_shaded_and_normal_while_safe(player, hold):
     assert not player.shaded
     player.take_damage(2)
     shaded = []
-    for _ in range(50):
+    for _ in range(100):
         shaded.append(player.shaded)
         hold(1)
-    assert shaded == ([True] * 5 + [False] * 5) * 5
+    assert shaded == ([True] * 5 + [False] * 5) * 9 + [False] * 10
 
 
 def test_shaded_player_is_half_as_bright_and_keeps_the_shape(player):

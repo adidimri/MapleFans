@@ -45,8 +45,9 @@ ATTACKS = (
 
 MAX_HP = 50
 DAMAGE_RANGE = (4, 6)
-# After getting hurt the player shows a hurt face, blinks and cannot be hurt again for a while.
-SAFE_TICKS = FPS * 3 // 4
+# After getting hurt the player blinks and cannot be hurt again for a while.
+SAFE_TICKS = FPS * 3 // 2
+HURT_FACE_TICKS = FPS * 3 // 4
 HURT_FACE = "hit"
 BLINK_TICKS = 5  # how long each shaded and each normal part of the blinking lasts
 # After an attack the player stays in a fighting stance for a while.
@@ -300,7 +301,7 @@ class Player(Entity):
 
     @property
     def shaded(self) -> bool:
-        """True in the dark parts of the blinking. It starts and ends dark."""
+        """True in the dark parts of the blinking. It starts dark."""
         return self.safe_ticks > 0 and (SAFE_TICKS - self.safe_ticks) // BLINK_TICKS % 2 == 0
 
     # Drawing
@@ -344,7 +345,7 @@ class Player(Entity):
         if self.animator.animation == CLIMB:
             # Only the male character has ladder images.
             return f"characters/left/male/regular/ladder/{self.animator.frame}.png"
-        face = HURT_FACE if self.safe_ticks > 0 else self.face
+        face = HURT_FACE if self.safe_ticks > SAFE_TICKS - HURT_FACE_TICKS else self.face
         return assets.frame_path(self._folder(self.direction, face), self.animator.animation, self.animator.frame)
 
     def _folder(self, direction: Direction, face: str) -> str:
