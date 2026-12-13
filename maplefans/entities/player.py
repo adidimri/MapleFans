@@ -155,6 +155,8 @@ class Player(Entity):
             ladder = game_map.ladder_at(self.x, self.y)
             if ladder is None or ladder is self.jumped_from:
                 return
+            if step < 0 and self.y < ladder.top and not self.in_air:
+                return  # standing at the top, with nothing to climb
             self.x = ladder.x
             if self.state is PlayerState.JUMP:
                 self.momentum = None
