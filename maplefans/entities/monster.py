@@ -14,6 +14,8 @@ WANDER_SECONDS = (3, 7)
 CHASE_TICKS = 30 * FPS
 HURT_TICKS = FPS * 3 // 4
 KNOCKBACK_TICKS = FPS // 4
+# A new monster starts black and reaches its normal brightness in this time.
+APPEAR_TICKS = FPS // 2
 # How far past the player a chasing monster walks before it turns around.
 CHASE_OVERSHOOT = 100
 CHASE_TURN_DISTANCE = 5
@@ -42,6 +44,12 @@ class Monster(Entity):
         self.wander_ticks = 0
         self.hurt_ticks = 0
         self.chase_ticks = 0
+        self.age = 0  # counts up to APPEAR_TICKS
+
+    @property
+    def brightness(self) -> int:
+        """In percent: rises from 0 to 100 while the monster appears."""
+        return 100 * self.age // APPEAR_TICKS
 
     @property
     def alive(self) -> bool:
@@ -72,6 +80,7 @@ class Monster(Entity):
         self.animator.play(self.kind.hurt)
 
     def update(self, player_x: float) -> None:
+        self.age = min(APPEAR_TICKS, self.age + 1)
         self.chase_ticks = max(0, self.chase_ticks - 1)
         if self.state is MonsterState.HURT:
             self._recover()
@@ -141,7 +150,11 @@ class Monster(Entity):
         if self.gone:
             return
         folder = image_folder(self.kind, self.direction)
-        image = assets.load_image(assets.frame_path(folder, self.animator.animation, self.animator.frame))
+        path = assets.frame_path(folder, self.animator.animation, self.animator.frame)
+        if self.brightness < 100:
+            image = assets.load_shaded_image(path, self.brightness)
+        else:
+            image = assets.load_image(path)
         win.blit(image, (self.x, self.platform.y - image.get_height()))
 
 

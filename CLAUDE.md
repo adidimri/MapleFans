@@ -95,6 +95,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - On a ladder, a new press of Alt with left or right jumps off to that side. That ladder cannot be grabbed again until landing.
 - A living monster that touches the player's body costs a random value from `MonsterType.damage`. The player is then safe for 1.5 seconds and blinks between normal and half brightness; the `hit` face shows for the first 0.75 seconds.
 - At 0 HP the player starts again at the starting point with full HP. Nothing heals the player yet.
+- A new monster starts black and reaches full brightness in 0.5 seconds. It can already hit and be hit.
 - A monster that was hit is pushed back and shows its hurt image for 0.75 seconds, then chases the player for 30 seconds.
 
 ## Data formats

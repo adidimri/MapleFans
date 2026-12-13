@@ -17,10 +17,11 @@ def load_image(path: str) -> pygame.Surface:
 
 
 @lru_cache(maxsize=None)
-def load_shaded_image(path: str) -> pygame.Surface:
-    """The same image, half as bright."""
+def load_shaded_image(path: str, brightness: int) -> pygame.Surface:
+    """The same image with less brightness, in percent: 0 is black, 100 is normal."""
     image = load_image(path).copy()
-    image.fill((128, 128, 128), special_flags=pygame.BLEND_RGB_MULT)
+    level = round(255 * brightness / 100)
+    image.fill((level, level, level), special_flags=pygame.BLEND_RGB_MULT)
     return image
 
 

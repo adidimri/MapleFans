@@ -1,5 +1,6 @@
 import random
 
+import pygame
 import pytest
 
 from maplefans.data.maps import SNAIL_HILL, MapData, Platform
@@ -72,6 +73,35 @@ def test_killing_blow_while_hurt_starts_the_death_animation(snail):
     snail.take_hit(SNAIL.hp, Direction.RIGHT)
     assert snail.state is MonsterState.DYING
     assert snail.animator.animation == SNAIL.die
+
+
+def test_new_monster_goes_from_black_to_full_brightness_in_half_a_second(snail):
+    levels = [snail.brightness]
+    for _ in range(40):
+        snail.update(FAR_AWAY)
+        levels.append(snail.brightness)
+    assert levels[0] == 0
+    assert levels[15] == 50
+    assert levels[29] < 100
+    assert all(level == 100 for level in levels[30:])
+    assert levels == sorted(levels)
+
+
+def test_appearing_monster_is_drawn_darker(snail):
+    def light() -> int:
+        win = pygame.Surface((1280, 720), pygame.SRCALPHA)
+        snail.draw(win)
+        area = win.get_bounding_rect()
+        assert area.size != (0, 0)  # visible as a dark shape, even at the start
+        return sum(sum(win.get_at((x, y))[:3])
+                   for x in range(area.left, area.right) for y in range(area.top, area.bottom))
+
+    seen = []
+    for age in (0, 10, 20, 30):
+        snail.age = age
+        seen.append(light())
+    assert seen[0] == 0
+    assert seen == sorted(set(seen))
 
 
 def test_hit_monster_chases_and_then_calms_down(snail):

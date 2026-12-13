@@ -50,6 +50,7 @@ SAFE_TICKS = FPS * 3 // 2
 HURT_FACE_TICKS = FPS * 3 // 4
 HURT_FACE = "hit"
 BLINK_TICKS = 5  # how long each shaded and each normal part of the blinking lasts
+BLINK_BRIGHTNESS = 50  # percent
 # After an attack the player stays in a fighting stance for a while.
 ALERT_TICKS = 3 * FPS
 
@@ -323,8 +324,8 @@ class Player(Entity):
         self.animator.advance()
 
     def draw(self, win: pygame.Surface) -> None:
-        load = assets.load_shaded_image if self.shaded else assets.load_image
-        image = load(self.image_path())
+        path = self.image_path()
+        image = assets.load_shaded_image(path, BLINK_BRIGHTNESS) if self.shaded else assets.load_image(path)
         win.blit(image, (self._image_left(image), self._image_top(image)))
 
     def _image_left(self, image: pygame.Surface) -> float:
