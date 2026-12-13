@@ -93,7 +93,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - A jump from standing cannot be steered. Turning around in the air halves the speed.
 - Jumping and falling use one constant `GRAVITY`, in pixels and seconds. The player lands when the feet reach a platform from above.
 - On a ladder, a new press of Alt with left or right jumps off to that side. That ladder cannot be grabbed again until landing.
-- A living monster that touches the player's body costs a random value from `MonsterType.damage`. The player then shows the `hit` face and is safe, both for 0.75 seconds.
+- A living monster that touches the player's body costs a random value from `MonsterType.damage`. For 0.75 seconds the player then is safe, shows the `hit` face and blinks between normal and half brightness.
 - At 0 HP the player starts again at the starting point with full HP. Nothing heals the player yet.
 - A monster that was hit is pushed back and shows its hurt image for 0.75 seconds, then chases the player for 30 seconds.
 

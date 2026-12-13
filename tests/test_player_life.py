@@ -71,3 +71,34 @@ def test_hurt_face_shows_for_three_quarters_of_a_second(player, hold, keys):
         assert (assets.ASSETS / player.image_path()).exists()
         hold(1, **keys)
     assert "/default/" in player.image_path()
+
+
+def test_player_blinks_between_shaded_and_normal_while_safe(player, hold):
+    assert not player.shaded
+    player.take_damage(2)
+    shaded = []
+    for _ in range(50):
+        shaded.append(player.shaded)
+        hold(1)
+    assert shaded == ([True] * 5 + [False] * 5) * 5
+
+
+def test_shaded_player_is_half_as_bright_and_keeps_the_shape(player):
+    def drawn() -> pygame.Surface:
+        win = pygame.Surface((1280, 720), pygame.SRCALPHA)
+        player.draw(win)
+        return win
+
+    player.safe_ticks = SAFE_TICKS - 5  # hurt face, normal brightness
+    normal = drawn()
+    player.safe_ticks = SAFE_TICKS
+    shaded = drawn()
+    area = normal.get_bounding_rect()
+    assert shaded.get_bounding_rect() == area
+    for x in range(area.left, area.right):
+        for y in range(area.top, area.bottom):
+            bright, dark = normal.get_at((x, y)), shaded.get_at((x, y))
+            assert dark.a == bright.a
+            assert all(abs(dark[i] - bright[i] / 2) <= 1 for i in range(3))
+    player.safe_ticks = SAFE_TICKS - 5
+    assert pygame.image.tobytes(drawn(), "RGBA") == pygame.image.tobytes(normal, "RGBA")

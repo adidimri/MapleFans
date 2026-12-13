@@ -45,9 +45,10 @@ ATTACKS = (
 
 MAX_HP = 50
 DAMAGE_RANGE = (4, 6)
-# After getting hurt the player shows a hurt face and cannot be hurt again for a while.
+# After getting hurt the player shows a hurt face, blinks and cannot be hurt again for a while.
 SAFE_TICKS = FPS * 3 // 4
 HURT_FACE = "hit"
+BLINK_TICKS = 5  # how long each shaded and each normal part of the blinking lasts
 # After an attack the player stays in a fighting stance for a while.
 ALERT_TICKS = 3 * FPS
 
@@ -297,6 +298,11 @@ class Player(Entity):
         self._land(platform)
         self.animator.play(STAND)
 
+    @property
+    def shaded(self) -> bool:
+        """True in the dark parts of the blinking. It starts and ends dark."""
+        return self.safe_ticks > 0 and (SAFE_TICKS - self.safe_ticks) // BLINK_TICKS % 2 == 0
+
     # Drawing
 
     def _animate(self) -> None:
@@ -316,7 +322,8 @@ class Player(Entity):
         self.animator.advance()
 
     def draw(self, win: pygame.Surface) -> None:
-        image = assets.load_image(self.image_path())
+        load = assets.load_shaded_image if self.shaded else assets.load_image
+        image = load(self.image_path())
         win.blit(image, (self._image_left(image), self._image_top(image)))
 
     def _image_left(self, image: pygame.Surface) -> float:

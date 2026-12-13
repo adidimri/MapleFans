@@ -16,6 +16,14 @@ def load_image(path: str) -> pygame.Surface:
     return image.convert_alpha()
 
 
+@lru_cache(maxsize=None)
+def load_shaded_image(path: str) -> pygame.Surface:
+    """The same image, half as bright."""
+    image = load_image(path).copy()
+    image.fill((128, 128, 128), special_flags=pygame.BLEND_RGB_MULT)
+    return image
+
+
 def frame_path(folder: str, animation: Animation, frame: int) -> str:
     return f"{folder}/{animation.action}_{frame}.png"
 
