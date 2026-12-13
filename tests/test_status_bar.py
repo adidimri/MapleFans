@@ -24,21 +24,22 @@ def portrait(bar, player) -> bytes:
 
 
 def filled(win, gauge) -> int:
-    """How many pixels of the gauge differ from an empty one, in a row above the text."""
-    row = gauge.y + 2
+    """How many pixels of the gauge differ from an empty one, in the middle row."""
+    row = gauge.centery
     empty = status_bar._background()
     return sum(win.get_at((x, TOP + row)) != empty.get_at((x, row)) for x in range(gauge.left, gauge.right))
 
 
-def test_bar_covers_only_the_bottom_72_pixels(bar, player):
+def test_bar_covers_only_the_bottom_48_pixels(bar, player):
     win = drawn(bar, player)
-    assert win.subsurface((0, 0, 1280, 648)).get_bounding_rect().size == (1280, 648)
-    assert all(win.get_at((x, y))[:3] == (0, 0, 0) for x in range(0, 1280, 40) for y in range(0, 648, 24))
-    assert TOP == 648
+    assert win.subsurface((0, 0, 1280, 672)).get_bounding_rect().size == (1280, 672)
+    assert all(win.get_at((x, y))[:3] == (0, 0, 0) for x in range(0, 1280, 40) for y in range(0, 672, 24))
+    assert TOP == 672
 
 
 @pytest.mark.parametrize("gauge, name, most", [(HP_GAUGE, "hp", 50), (MP_GAUGE, "mp", 50), (EXP_GAUGE, "exp", 100)])
-def test_gauges_show_how_much_there_is(bar, player, gauge, name, most):
+def test_gauges_show_how_much_there_is(bar, player, monkeypatch, gauge, name, most):
+    monkeypatch.setattr(status_bar, "_text", lambda *args: pygame.Surface((0, 0)))  # the numbers cover the gauge
     setattr(player, name, 0)
     assert filled(drawn(bar, player), gauge) == 0
     setattr(player, name, most // 2)

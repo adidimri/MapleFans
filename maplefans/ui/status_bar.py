@@ -36,28 +36,28 @@ LEVEL_ORANGE = (255, 186, 60)
 LEVEL_OUTLINE = (60, 30, 6)
 
 # All positions are inside the bar.
-WIDTH, HEIGHT = SCREEN_SIZE[0], 72
+WIDTH, HEIGHT = SCREEN_SIZE[0], 48
 TOP = SCREEN_SIZE[1] - HEIGHT
 MARGIN = 8
-PORTRAIT = pygame.Rect(MARGIN, 5, 62, 62)
-LEVEL_BOX = pygame.Rect(76, 5, 62, 62)
-CHAT_BUTTON = pygame.Rect(146, 5, 80, 24)
-CHAT_LINE = pygame.Rect(232, 5, WIDTH - MARGIN - 232, 24)
+PORTRAIT = pygame.Rect(MARGIN, 4, 50, 42)
+LEVEL_BOX = pygame.Rect(64, 4, 46, 42)
+CHAT_BUTTON = pygame.Rect(118, 4, 60, 18)
+CHAT_LINE = pygame.Rect(184, 4, WIDTH - MARGIN - 184, 18)
 CHAT_PADDING = 8
 HINT = "Press Enter to chat"
-GAUGE_TRAY = pygame.Rect(146, 33, WIDTH - MARGIN - 146, 34)
-GAUGE_TITLE_WIDTH = 40
-GAUGE_WIDTH = 320
+GAUGE_TRAY = pygame.Rect(118, 25, WIDTH - MARGIN - 118, 21)
+GAUGE_TITLE_WIDTH = 32
+GAUGE_WIDTH = 338
 HP_GAUGE, MP_GAUGE, EXP_GAUGE = (
-    pygame.Rect(196 + i * (GAUGE_WIDTH + GAUGE_TITLE_WIDTH + 14), 39, GAUGE_WIDTH, 20) for i in range(3)
+    pygame.Rect(160 + i * (GAUGE_WIDTH + GAUGE_TITLE_WIDTH + 14), 29, GAUGE_WIDTH, 13) for i in range(3)
 )
 
-# The part of the standing image in the portrait: from the hair to the belly, above the sword.
-PORTRAIT_CROP = pygame.Rect(0, 2, 49, 51)
-PORTRAIT_LEFT = 14
+# The part of the standing image in the portrait: the head.
+PORTRAIT_CROP = pygame.Rect(0, 2, 49, 39)
+PORTRAIT_LEFT = 9
 # The biggest size that fits in the level box is used.
-LEVEL_TEXT_SIZES = (30, 24, 20, 16, 12)
-LEVEL_TEXT_WIDTH = LEVEL_BOX.width - 8
+LEVEL_TEXT_SIZES = (20, 16, 12, 10)
+LEVEL_TEXT_WIDTH = LEVEL_BOX.width - 6
 
 
 class StatusBar:
@@ -74,7 +74,7 @@ class StatusBar:
         self._draw_portrait(bar, player)
         _draw_chat_line(bar, chat)
         level = _level_text(player.level)
-        bar.blit(level, level.get_rect(center=(LEVEL_BOX.centerx, LEVEL_BOX.y + 39)))
+        bar.blit(level, level.get_rect(center=(LEVEL_BOX.centerx, LEVEL_BOX.y + 27)))
         _draw_gauge(bar, HP_GAUGE, HP_RED, player.hp, player.max_hp, f"[{player.hp}/{player.max_hp}]")
         _draw_gauge(bar, MP_GAUGE, MP_BLUE, player.mp, player.max_mp, f"[{player.mp}/{player.max_mp}]")
         _draw_gauge(bar, EXP_GAUGE, EXP_GOLD, player.exp_percent, 100, f"{player.exp_percent}%")
@@ -96,7 +96,7 @@ def _draw_chat_line(bar: pygame.Surface, chat: Chat) -> None:
 
 def _draw_gauge(bar: pygame.Surface, box: pygame.Rect, color: Color, value: int, most: int, label: str) -> None:
     bar.blit(_gauge_fill(color), box, (0, 0, box.width * max(0, value) // most, box.height))
-    text = _text(label, 15, WHITE, TEXT_OUTLINE)
+    text = _text(label, 12, WHITE, TEXT_OUTLINE)
     bar.blit(text, text.get_rect(center=box.center))
 
 
@@ -115,12 +115,12 @@ def _background() -> pygame.Surface:
         _draw_box(bar, box, 6, (LIGHT_EDGE,))
         _draw_box(bar, box.inflate(-2, -2), 5, (DARK_EDGE,))
         _draw_box(bar, box.inflate(-4, -4), 4, colors)
-    title = _font(13).render("LEVEL", True, LEVEL_TITLE)
-    bar.blit(title, title.get_rect(midtop=(LEVEL_BOX.centerx, LEVEL_BOX.y + 7)))
+    title = _font(10).render("LEVEL", True, LEVEL_TITLE)
+    bar.blit(title, title.get_rect(midtop=(LEVEL_BOX.centerx, LEVEL_BOX.y + 2)))
 
     _draw_box(bar, CHAT_BUTTON, 4, (DARK_EDGE,))
     _draw_box(bar, CHAT_BUTTON.inflate(-2, -2), 3, BUTTON)
-    button = _text("Chat", 14, WHITE, BUTTON_OUTLINE)
+    button = _text("Chat", 12, WHITE, BUTTON_OUTLINE)
     bar.blit(button, button.get_rect(center=CHAT_BUTTON.center))
     _draw_box(bar, CHAT_LINE, 3, (DARK_EDGE,))
     _draw_box(bar, CHAT_LINE.inflate(-2, -2), 2, (WHITE,))
@@ -128,7 +128,7 @@ def _background() -> pygame.Surface:
     _draw_box(bar, GAUGE_TRAY, 5, (LIGHT_EDGE,))
     _draw_box(bar, GAUGE_TRAY.move(0, -1), 5, TRAY)
     for name, box, color in (("HP", HP_GAUGE, HP_TITLE), ("MP", MP_GAUGE, MP_TITLE), ("EXP", EXP_GAUGE, EXP_TITLE)):
-        title = _font(15).render(name, True, color)
+        title = _font(12).render(name, True, color)
         bar.blit(title, title.get_rect(midleft=(box.x - GAUGE_TITLE_WIDTH, box.centery)))
         _draw_box(bar, box.inflate(4, 4), 5, (GAUGE_EDGE,))
         _draw_box(bar, box, 4, EMPTY)
@@ -143,7 +143,7 @@ def _gauge_fill(color: Color) -> pygame.Surface:
 
 @lru_cache(maxsize=16)
 def _chat_text(string: str, color: Color) -> pygame.Surface:
-    return _font(15, bold=False).render(string, True, color)
+    return _font(12, bold=False).render(string, True, color)
 
 
 @lru_cache(maxsize=16)
