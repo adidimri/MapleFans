@@ -371,16 +371,16 @@ class Player(Entity):
             # Only the male character has ladder images.
             return f"characters/left/male/regular/ladder/{self.animator.frame}.png"
         face = HURT_FACE if self.safe_ticks > SAFE_TICKS - HURT_FACE_TICKS else self.face
-        return assets.frame_path(self._folder(self.direction, face), self.animator.animation, self.animator.frame)
+        return assets.frame_path(self.image_folder(self.direction, face), self.animator.animation, self.animator.frame)
 
-    def _folder(self, direction: Direction, face: str) -> str:
+    def image_folder(self, direction: Direction, face: str) -> str:
         return f"characters/{direction.value}/{self.sex}/{self.clothes}/{face}/0"
 
     def preload_images(self) -> None:
         for direction in Direction:
             for animation in (WALK, STAND, JUMP, PRONE, ALERT, *(attack.animation for attack in ATTACKS)):
                 for face in (self.face, HURT_FACE):
-                    assets.preload(self._folder(direction, face), animation)
+                    assets.preload(self.image_folder(direction, face), animation)
 
 
 def _pressed(actions: Actions, direction: Direction) -> bool:

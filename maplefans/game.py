@@ -6,7 +6,7 @@ from maplefans.controls import Actions, read_actions
 from maplefans.data.maps import SNAIL_HILL
 from maplefans.entities.player import Player
 from maplefans.ui.monster_hud import draw_monster_hud
-from maplefans.ui.player_hud import draw_player_hud
+from maplefans.ui.status_bar import StatusBar
 from maplefans.world.combat import attack_monsters, hurt_player
 from maplefans.world.game_map import GameMap
 
@@ -21,6 +21,7 @@ class Game:
         self.clock = pygame.time.Clock()
         self.map = GameMap(SNAIL_HILL)
         self.player = Player(PLAYER_START_X, SNAIL_HILL.platforms[0])
+        self.status_bar = StatusBar()
         self.map.preload_images()
         self.player.preload_images()
 
@@ -42,6 +43,7 @@ class Game:
         attack_monsters(self.player, self.map.monsters)
         self.map.update_monsters(self.player.x)
         hurt_player(self.player, self.map.monsters)
+        self.status_bar.update()
 
     def draw(self) -> None:
         self.map.draw(self.win)
@@ -49,4 +51,4 @@ class Game:
             if monster.provoked:
                 draw_monster_hud(self.win, monster)
         self.player.draw(self.win)
-        draw_player_hud(self.win, self.player)
+        self.status_bar.draw(self.win, self.player)

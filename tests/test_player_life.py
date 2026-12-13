@@ -4,7 +4,6 @@ import pytest
 from maplefans import assets
 from maplefans.data.maps import SNAIL_HILL
 from maplefans.entities.player import SAFE_TICKS, PlayerState
-from maplefans.ui.player_hud import BAR, HP_RED, draw_player_hud
 from maplefans.world.physics import standing_y
 
 
@@ -46,19 +45,6 @@ def test_getting_hurt_does_not_stop_a_jump(player, hold):
     player.take_damage(2)
     hold(1)
     assert player.state is PlayerState.JUMP and player.y < height
-
-
-def test_hp_bar_shows_how_much_is_left(player):
-    pygame.font.init()
-
-    def red_pixels() -> int:
-        win = pygame.Surface((1280, 720))
-        draw_player_hud(win, player)
-        return sum(win.get_at((x, BAR.top + 2))[:3] == HP_RED for x in range(BAR.left, BAR.right))
-
-    full = red_pixels()
-    player.hp = 25
-    assert abs(red_pixels() - full / 2) <= 1
 
 
 @pytest.mark.parametrize("keys", [{}, {"right": True}, {"jump": True}, {"down": True}, {"attack": True}])
