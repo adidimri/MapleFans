@@ -60,6 +60,7 @@ class Player(Entity):
         self.steering_locked = False
         self.damage_range = DAMAGE_RANGE
         self.attack_ticks = 0
+        self.air_attack_used = False
         self.swing_damage = 0
         self.hit_by_swing: set[Entity] = set()
         self.alert_ticks = 0
@@ -75,7 +76,7 @@ class Player(Entity):
     def update(self, actions: Actions, game_map: GameMap) -> None:
         self.x = min(max(self.x, MAP_LEFT_EDGE), MAP_RIGHT_EDGE)
         self.alert_ticks = max(0, self.alert_ticks - 1)
-        if not self.attacking:
+        if self.in_air or not self.attacking:
             self._move(actions, game_map)
         self._update_attack(actions)
         self._animate()
@@ -85,7 +86,7 @@ class Player(Entity):
     def _move(self, actions: Actions, game_map: GameMap) -> None:
         if self.state is PlayerState.PRONE and not actions.down:
             self.state = PlayerState.STAND
-        if actions.up:
+        if actions.up and not self.attacking:
             self._climb(game_map, -self.speed)
         if actions.down and not self.in_air:
             if self.state is PlayerState.STAND:
@@ -100,7 +101,7 @@ class Player(Entity):
             self._rise(actions)
         if self.state is PlayerState.FALL:
             self._fall(actions, game_map)
-        if not self.in_air:
+        if not self.in_air and not self.attacking:
             self._walk(actions)
 
     def _climb(self, game_map: GameMap, step: int) -> None:
@@ -116,6 +117,7 @@ class Player(Entity):
                     self.state = PlayerState.FALL
                 return
             self.ladder = ladder
+            self.air_attack_used = False
             self.state = PlayerState.CLIMB
 
         assert self.ladder is not None
@@ -174,6 +176,7 @@ class Player(Entity):
         self.jump_counter = JUMP_START
         self.momentum = None
         self.steering_locked = False
+        self.air_attack_used = False
         self.state = PlayerState.STAND
 
     def _walk(self, actions: Actions) -> None:
@@ -194,7 +197,8 @@ class Player(Entity):
             self.attack_ticks -= 1
             if not self.attacking:
                 self.alert_ticks = ALERT_TICKS
-        if actions.attack and not self.attacking:
+        if actions.attack and not self.attacking and not self.air_attack_used:
+            self.air_attack_used = self.in_air
             self._start_swing()
 
     def _start_swing(self) -> None:
