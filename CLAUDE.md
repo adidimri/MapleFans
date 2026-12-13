@@ -20,7 +20,9 @@ Run from the project root, in PowerShell.
 
 - Work on branch `v3-12-12-26`, created from `develop`. Each version gets its own branch from `develop`.
 - Each fix gets its own commit with a clear message.
-- **Never merge to `develop` or `master` unless the user asks for that specific merge.** Do not push or open a pull request unless asked.
+- **Never push to `develop` or `master`, and never merge into them, locally or on GitHub.** Only the user approves and merges.
+- "Merge to develop" means: push the version branch and open a pull request into `develop`, then stop and give the user the link.
+- Otherwise, do not push or open a pull request unless asked.
 
 ## Current game state
 
