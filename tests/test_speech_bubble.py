@@ -21,7 +21,7 @@ def drawn_area(player, message) -> pygame.Rect:
 
 @pytest.mark.parametrize("message", [*LONG, "hi"])
 def test_lines_fit_and_no_letter_is_lost(message):
-    font = speech_bubble._font()
+    font = speech_bubble.chat_font()
     lines = wrap(message, font, TEXT_WIDTH)
     assert all(line and font.size(line)[0] <= TEXT_WIDTH for line in lines)
     assert "".join(lines).replace(" ", "") == message.replace(" ", "")
@@ -29,7 +29,7 @@ def test_lines_fit_and_no_letter_is_lost(message):
 
 def test_lines_break_between_words():
     message = LONG[2]
-    assert " ".join(wrap(message, speech_bubble._font(), TEXT_WIDTH)) == message
+    assert " ".join(wrap(message, speech_bubble.chat_font(), TEXT_WIDTH)) == message
 
 
 @pytest.mark.parametrize("message", ["i", *LONG])

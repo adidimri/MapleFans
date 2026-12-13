@@ -9,7 +9,6 @@ from maplefans.settings import SCREEN_SIZE
 
 FOLDER = "skills/character talk"
 TEXT_COLOR = (40, 30, 24)
-TEXT_SIZE = 14
 TEXT_WIDTH = 170  # longer messages continue on the next line
 PADDING = 8
 CORNER = 6  # the corner images are this big
@@ -53,7 +52,7 @@ def wrap(message: str, font: pygame.font.Font, width: int) -> list[str]:
 @lru_cache(maxsize=4)
 def _bubble(message: str) -> pygame.Surface:
     """The bubble without the arrow, as big as the text needs."""
-    font = _font()
+    font = chat_font()
     lines = [font.render(line, True, TEXT_COLOR) for line in wrap(message.strip(), font, TEXT_WIDTH)]
     width = max(MIN_WIDTH, max(line.get_width() for line in lines) + 2 * PADDING)
     bubble = _frame(width, len(lines) * font.get_linesize() + 2 * PADDING)
@@ -78,5 +77,6 @@ def _frame(width: int, height: int) -> pygame.Surface:
 
 
 @lru_cache(maxsize=None)
-def _font() -> pygame.font.Font:
-    return pygame.font.SysFont("arial", TEXT_SIZE)
+def chat_font() -> pygame.font.Font:
+    """The font of messages, here and in the text bar."""
+    return pygame.font.SysFont("trebuchetms", 15)

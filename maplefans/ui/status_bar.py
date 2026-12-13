@@ -9,6 +9,7 @@ from maplefans.chat import Chat
 from maplefans.entities.entity import Direction
 from maplefans.entities.player import STAND, Player
 from maplefans.settings import SCREEN_SIZE
+from maplefans.ui.speech_bubble import chat_font
 
 Color = tuple[int, int, int]
 
@@ -150,7 +151,7 @@ def _gauge_fill(color: Color) -> pygame.Surface:
 
 @lru_cache(maxsize=16)
 def _chat_text(string: str, color: Color) -> pygame.Surface:
-    return _font(14, bold=False).render(string, True, color)
+    return chat_font().render(string, True, color)
 
 
 @lru_cache(maxsize=16)
@@ -175,8 +176,8 @@ def _text(string: str, size: int, color: Color, outline: Color) -> pygame.Surfac
 
 
 @lru_cache(maxsize=None)
-def _font(size: int, bold: bool = True) -> pygame.font.Font:
-    return pygame.font.SysFont("arial", size, bold=bold)
+def _font(size: int) -> pygame.font.Font:
+    return pygame.font.SysFont("arial", size, bold=True)
 
 
 def _mix(color: Color, other: Color, part: float) -> Color:
