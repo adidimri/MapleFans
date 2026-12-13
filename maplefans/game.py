@@ -38,7 +38,7 @@ class Game:
         pygame.quit()
 
     def handle_events(self, events: list[pygame.event.Event]) -> bool:
-        """Pass the pressed keys to the text bar. Returns False when the game should end."""
+        """Pass the pressed keys and the mouse wheel to the text bar. Returns False when the game should end."""
         for event in events:
             if event.type == pygame.QUIT:
                 return False
@@ -48,6 +48,8 @@ class Game:
                 self.chat.press(event.key, event.unicode)
             elif event.type == pygame.KEYUP:
                 self.chat.release(event.key)
+            elif event.type == pygame.MOUSEWHEEL:
+                self.chat.scroll(event.y)
         return True
 
     def update(self, actions: Actions) -> None:
@@ -70,5 +72,5 @@ class Game:
         if self.chat.bubble:
             draw_speech_bubble(self.win, self.player, self.chat.bubble)
         if self.chat.open:
-            draw_chat_history(self.win, self.chat.history)
+            draw_chat_history(self.win, self.chat)
         self.status_bar.draw(self.win, self.player, self.chat)

@@ -10,7 +10,7 @@ Explore a map, climb ladders, jump between platforms and fight snails.
 - **Player**: 50 HP and 50 MP; walk, jump, climb ladders, lie prone and attack, all animated
 - **Combat**: every swing deals a random 4-6 damage, on the ground or once per jump
 - **Levels**: kills give EXP, and a level up fills HP and MP; dying costs some EXP
-- **Text bar**: type a message and it shows in a speech bubble above the character; while you type, your last 5 messages are listed
+- **Text bar**: type a message and it shows in a speech bubble above the character; while you type, you can scroll through all your messages
 - **Monsters**: three types that walk around, hurt you when they touch you, chase you after being hit, and respawn
 - **Map**: one map with platforms at different heights and two ladders
 
@@ -42,6 +42,7 @@ py -m venv .venv
 | Left / Right + Alt (on a ladder) | Jump off the ladder |
 | Ctrl | Attack |
 | Enter | Open the text bar; press again to send the message |
+| Mouse wheel, or Up / Down (while typing) | Scroll through the messages you sent |
 | Esc | Close the text bar without sending, or quit the game when it is closed |
 
 While you are typing, the other keys do not move the character. The game goes on, so watch out for monsters.
@@ -77,7 +78,7 @@ maplefans/
     monster_hud.py      monster HP bars and name tags
     status_bar.py       the bar at the bottom: portrait, level, text bar, HP, MP, EXP
     speech_bubble.py    the message above the player
-    chat_history.py     the latest messages, shown while typing
+    chat_history.py     the sent messages, shown while typing
 tests/                  automated tests for the game rules
 maplethings/            images and music
 ```

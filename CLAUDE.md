@@ -34,7 +34,7 @@ Update this section when a feature is added.
 
 - **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders up and down, jumps (also off ladders), lies prone, attacks (4-6 damage).
 - **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP.
-- **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the latest messages while typing, speech bubble above the player, HP bar and name tag on monsters that were hit.
+- **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, HP bar and name tag on monsters that were hit.
 - **Maps**: one map (`maps/1.jpg`) with platforms and two ladders.
 
 ## Roadmap
@@ -59,7 +59,7 @@ maplefans/
   settings.py           screen, FPS, physics numbers, assets path
   game.py               window, loop (input -> update -> draw), current map
   controls.py           keys -> Actions
-  chat.py               Chat: typing in the text bar, how long a message shows, the latest messages
+  chat.py               Chat: typing in the text bar, how long a message shows, all sent messages
   assets.py             cached image loading
   animation.py          Animation (frames and speed) and Animator (plays one)
   data/monsters.py      one MonsterType per monster
@@ -72,7 +72,7 @@ maplefans/
   ui/monster_hud.py     monster HP bar and name tag
   ui/status_bar.py      StatusBar: the bar at the bottom of the screen
   ui/speech_bubble.py   the message above the player
-  ui/chat_history.py    the latest messages above the text bar, while typing
+  ui/chat_history.py    the sent messages above the text bar, while typing
 tests/
 ```
 
@@ -106,7 +106,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - The EXP percent is rounded down, so it never shows 100%.
 - The portrait in the status bar always breathes (`STAND`), whatever the player is doing.
 - Enter opens the text bar and sends the message, up to 60 English characters. It shows above the player for 5 seconds; a new message replaces it. An empty message only closes the text bar.
-- While the text bar is open, the last 5 sent messages show above it, the newest at the bottom and older ones fainter. They stay after dying and are gone when the game closes.
+- While the text bar is open, 5 sent messages show above it, the newest at the bottom. The mouse wheel and Up/Down scroll to all the older ones. They stay after dying and are gone when the game closes.
 - While typing, the keys do not move the player or attack, but the game goes on. Escape closes the text bar without sending; when it is closed, Escape quits.
 - A new monster fades in from invisible to fully visible in 1 second. Until then it cannot hurt the player, but it can be hit.
 - A monster that was hit is pushed back and shows its hurt image for 0.6 seconds, then chases the player for 30 seconds.

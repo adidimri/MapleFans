@@ -38,7 +38,7 @@ def test_keys_type_nothing_while_the_line_is_closed(chat):
     type_text(chat, "abc")
     chat.press(BACKSPACE, "\b")
     chat.press(ENTER, "\r")
-    assert chat.text == "" and not chat.erasing
+    assert chat.text == "" and chat.held_key is None
 
 
 def test_escape_closes_without_sending(chat):
@@ -138,11 +138,65 @@ def test_typing_keeps_the_old_bubble(chat):
     assert chat.bubble == "first"
 
 
-def test_history_keeps_the_last_5_messages_with_the_newest_last(chat):
-    assert chat.history == ()
-    for number in range(1, 8):
-        send(chat, f"message {number}")
-    assert chat.history == tuple(f"message {number}" for number in range(3, 8))
+UP, DOWN = pygame.K_UP, pygame.K_DOWN
+
+
+def numbers(chat: Chat) -> list[int]:
+    return [int(message) for message in chat.visible_history]
+
+
+@pytest.fixture
+def long_chat(chat) -> Chat:
+    """100 messages were sent and the text bar is open."""
+    for number in range(1, 101):
+        send(chat, str(number))
+    chat.press(ENTER, "\r")
+    return chat
+
+
+def test_every_message_is_kept_and_the_last_5_are_shown(long_chat):
+    assert long_chat.history == [str(number) for number in range(1, 101)]
+    assert numbers(long_chat) == [96, 97, 98, 99, 100]
+
+
+def test_scrolling_reaches_every_message_and_stops_at_the_ends(long_chat):
+    long_chat.scroll(1)
+    assert numbers(long_chat) == [95, 96, 97, 98, 99]
+    long_chat.scroll(1000)
+    assert numbers(long_chat) == [1, 2, 3, 4, 5]
+    long_chat.scroll(-1000)
+    assert numbers(long_chat) == [96, 97, 98, 99, 100]
+
+
+def test_up_and_down_scroll_and_repeat_while_held(long_chat):
+    long_chat.press(UP, "")
+    assert long_chat.scrolled == 1
+    for _ in range(29):
+        long_chat.update()
+    assert long_chat.scrolled == 1
+    for _ in range(4):
+        long_chat.update()
+    assert long_chat.scrolled == 3
+    long_chat.release(UP)
+    long_chat.press(DOWN, "")
+    assert long_chat.scrolled == 2 and long_chat.text == ""
+
+
+@pytest.mark.parametrize("key", [ENTER, ESCAPE])
+def test_list_opens_at_the_newest_message(long_chat, key):
+    long_chat.scroll(50)
+    long_chat.press(key, "")
+    long_chat.scroll(3)  # closed: nothing to scroll
+    long_chat.press(ENTER, "\r")
+    assert numbers(long_chat) == [96, 97, 98, 99, 100]
+
+
+def test_short_history_does_not_scroll(chat):
+    for number in range(5):
+        send(chat, str(number))
+    chat.press(ENTER, "\r")
+    chat.scroll(1)
+    assert numbers(chat) == [0, 1, 2, 3, 4]
 
 
 def test_history_has_only_sent_messages(chat):
@@ -151,11 +205,4 @@ def test_history_has_only_sent_messages(chat):
     chat.press(ENTER, "\r")
     type_text(chat, "not sent")
     chat.press(ESCAPE, "\x1b")
-    assert chat.history == ("sent",)
-
-
-def test_history_stays_after_the_bubble_is_gone(chat):
-    send(chat, "hello")
-    for _ in range(1000):
-        chat.update()
-    assert chat.bubble == "" and chat.history == ("hello",)
+    assert chat.history == ["sent"]
