@@ -32,14 +32,14 @@ Run from the project root, in PowerShell.
 
 Update this section when a feature is added.
 
-- **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders up and down, jumps (also off ladders), lies prone, attacks (4-6 damage).
+- **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting.
 - **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP.
 - **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, HP bar and name tag on monsters that were hit.
 - **Maps**: one map (`maps/1.jpg`) with platforms and two ladders.
 
 ## Roadmap
 
-1. Player hurt and death animations, and a way to get HP back.
+1. Player hurt and death animations.
 2. Sound and NPCs: background music, characters to talk to.
 3. Quests, given by NPCs.
 
@@ -102,7 +102,8 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - A living, fully visible monster that touches the player's body costs a random value from `MonsterType.damage`. The player is then safe for 1.5 seconds and blinks between normal and half brightness; the `hit` face shows for the first 0.75 seconds.
 - At 0 HP the player starts again at the starting point with full HP and MP, and loses EXP: 10% of what the current level needs, rounded, but never below 0 EXP. The level stays.
 - A kill gives `MonsterType.exp` once. Level 1 needs 100 EXP, and each next level 1.1 times the one before, rounded (100, 110, 121, 133, 146). There is no highest level.
-- A level up fills HP and MP and keeps the extra EXP. Nothing else heals the player yet.
+- A level up fills HP and MP and keeps the extra EXP.
+- Every 10 seconds of resting gives 10 HP back, up to full HP. Resting is standing still or hanging still on a ladder. Moving, jumping, attacking, lying prone or getting hit starts the 10 seconds again.
 - The EXP percent is rounded down, so it never shows 100%.
 - The portrait in the status bar always breathes (`STAND`), whatever the player is doing.
 - Enter opens the text bar and sends the message, up to 60 English characters. It shows above the player for 5 seconds; a new message replaces it. An empty message only closes the text bar.
