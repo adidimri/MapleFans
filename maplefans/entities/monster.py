@@ -12,7 +12,7 @@ from maplefans.settings import FPS
 
 WANDER_SECONDS = (3, 7)
 CHASE_TICKS = 30 * FPS
-HURT_TICKS = FPS
+HURT_TICKS = FPS * 3 // 4
 KNOCKBACK_TICKS = FPS // 4
 # How far past the player a chasing monster walks before it turns around.
 CHASE_OVERSHOOT = 100
