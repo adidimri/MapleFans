@@ -1,0 +1,60 @@
+"""A map that is being played: its platforms, ladders and living monsters."""
+import random
+
+import pygame
+
+from maplefans import assets
+from maplefans.data.maps import Ladder, MapData, Platform
+from maplefans.entities import monster as monsters
+from maplefans.entities.monster import Monster
+from maplefans.settings import FPS, LADDER_GRAB_DISTANCE, LADDER_TOP_REACH
+
+# Missing monsters come back during the first second of every ten, one per frame.
+RESPAWN_EVERY = 10 * FPS
+RESPAWN_WINDOW = FPS
+
+
+class GameMap:
+    def __init__(self, data: MapData, rng: random.Random | None = None) -> None:
+        self.data = data
+        self.rng = rng or random.Random()
+        self.ticks = 0
+        self.monsters: list[Monster] = []
+        while len(self.monsters) < data.monster_count:
+            self.spawn_monster()
+
+    def free_slots(self, platform: Platform) -> int:
+        living = sum(m.alive and m.platform is platform for m in self.monsters)
+        return platform.spawn_slots - living
+
+    def spawn_monster(self) -> None:
+        free = [platform for platform in self.data.platforms if self.free_slots(platform) > 0]
+        self.monsters.append(Monster(self.rng.choice(self.data.monsters), self.rng.choice(free), self.rng))
+
+    def update_spawns(self) -> None:
+        """Remove monsters that finished dying and bring new ones."""
+        self.monsters = [m for m in self.monsters if not m.gone]
+        if self.ticks % RESPAWN_EVERY < RESPAWN_WINDOW and len(self.monsters) < self.data.monster_count:
+            self.spawn_monster()
+        self.ticks += 1
+
+    def update_monsters(self, player_x: float) -> None:
+        for monster in self.monsters:
+            monster.update(player_x)
+
+    def ladder_at(self, x: float, y: float) -> Ladder | None:
+        """The ladder a player at this position can reach."""
+        for ladder in self.data.ladders:
+            if abs(x - ladder.x) < LADDER_GRAB_DISTANCE and ladder.top - LADDER_TOP_REACH <= y <= ladder.bottom:
+                return ladder
+        return None
+
+    def draw(self, win: pygame.Surface) -> None:
+        win.blit(assets.load_image(self.data.image), (0, 0))
+        for monster in self.monsters:
+            monster.draw(win)
+
+    def preload_images(self) -> None:
+        assets.load_image(self.data.image)
+        for kind in self.data.monsters:
+            monsters.preload_images(kind)
