@@ -7,7 +7,7 @@ from maplefans.data.maps import SNAIL_HILL
 from maplefans.entities.player import Player
 from maplefans.ui.monster_hud import draw_monster_hud
 from maplefans.ui.player_hud import draw_player_hud
-from maplefans.world.combat import attack_monsters
+from maplefans.world.combat import attack_monsters, hurt_player
 from maplefans.world.game_map import GameMap
 
 PLAYER_START_X = 60
@@ -41,6 +41,7 @@ class Game:
         self.player.update(actions, self.map)
         attack_monsters(self.player, self.map.monsters)
         self.map.update_monsters(self.player.x)
+        hurt_player(self.player, self.map.monsters)
 
     def draw(self) -> None:
         self.map.draw(self.win)
