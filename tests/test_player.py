@@ -1,9 +1,11 @@
 import pytest
 
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.controls import Actions
+from maplefans.data.maps import SNAIL_HILL, Ladder, MapData, Platform
 from maplefans.entities.entity import Direction
 from maplefans.entities.player import PlayerState
-from maplefans.settings import MAP_LEFT_EDGE
+from maplefans.settings import JUMP_START, MAP_LEFT_EDGE
+from maplefans.world.game_map import GameMap
 from maplefans.world.physics import standing_y
 
 GROUND_Y = standing_y(SNAIL_HILL.platforms[0])
@@ -137,3 +139,52 @@ def test_ladder_grabbed_after_a_drop_leads_back_to_the_same_platform(player, hol
     hold(60, up=True)
     hold(5)
     assert (player.state, player.y) == (PlayerState.STAND, standing_y(MIDDLE))
+
+
+def test_standing_jump_keeps_its_length(player, hold):
+    hold(1, jump=True)
+    frames = 1
+    while player.in_air:
+        hold(1)
+        frames += 1
+    assert abs(frames - 37) <= 2
+
+
+@pytest.mark.parametrize("rising_frames", range(1, 17))
+def test_leaving_a_ladder_grabbed_in_a_jump_never_moves_up(player, hold, rising_frames):
+    ladder = SNAIL_HILL.ladders[0]
+    player.x = ladder.x
+    hold(rising_frames, jump=True)
+    while player.state is not PlayerState.CLIMB:
+        hold(1, up=True)
+    while player.state is PlayerState.CLIMB:
+        hold(1, down=True)
+    while player.in_air:
+        height = player.y
+        hold(1)
+        assert player.y >= height
+    assert player.y == GROUND_Y
+
+
+def test_holding_up_in_a_jump_above_a_ladder_never_moves_up(player):
+    # No platform at the top of this ladder, so nothing hides a wrong fall.
+    game_map = GameMap(MapData("", (Platform(0, 1250, 608, 0),), (Ladder(700, 300, 502),), (), 0))
+    player.y, player.state, player.jump_counter = 297, PlayerState.JUMP, JUMP_START - 5
+    for _ in range(100):
+        height = player.y
+        player.update(Actions(up=player.y < 300), game_map)
+        assert player.y >= height
+    assert (player.state, player.y) == (PlayerState.STAND, GROUND_Y)
+
+
+def test_fall_after_a_ladder_grabbed_in_a_fall_starts_slowly(player, hold):
+    ladder = SNAIL_HILL.ladders[0]
+    player.x, player.y, player.state = ladder.x, ladder.bottom - 150, PlayerState.FALL
+    hold(15)
+    hold(1, up=True)
+    assert player.state is PlayerState.CLIMB
+    while player.state is PlayerState.CLIMB:
+        hold(1, down=True)
+    height = player.y
+    hold(2)
+    assert player.y - height <= 2

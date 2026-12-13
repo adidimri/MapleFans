@@ -18,9 +18,11 @@ Run from the project root, in PowerShell.
 
 ## Git rules
 
-- Work on branch `v2-13-12-26`, created from `origin/develop`.
+- Work on branch `v3-12-12-26`, created from `develop`. Each version gets its own branch from `develop`.
 - Each fix gets its own commit with a clear message.
-- **Never merge to `develop` or `master`.** Do not push or open a pull request unless asked.
+- **Never push to `develop` or `master`, and never merge into them, locally or on GitHub.** Only the user approves and merges.
+- "Merge to develop" means: push the version branch and open a pull request into `develop`, then stop and give the user the link.
+- Otherwise, do not push or open a pull request unless asked.
 
 ## Current game state
 
@@ -79,11 +81,13 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 ## Gameplay rules
 
 - Each swing deals one random value from the player's `damage_range` (4-6 for now) and hits each monster at most once. Holding Ctrl keeps swinging.
+- A swing deals damage only while its damage image is on screen (`Attack.hit_position`), and only as far as the sword reaches (`Attack.reach`).
 - Attacking on the ground stops the player. In the air the jump or fall continues, and only one attack is allowed until landing or grabbing a ladder.
 - No attacking on ladders.
 - Down + Alt drops through a platform to the one below. On the ground it does nothing.
 - A jump from standing cannot be steered. Turning around in the air halves the speed.
-- A monster that was hit is pushed back, then chases the player for 30 seconds.
+- Falling gains speed evenly up to `MAX_FALL_SPEED` (11 px per frame).
+- A monster that was hit is pushed back and shows its hurt image for 1 second, then chases the player for 30 seconds.
 
 ## Data formats
 
@@ -91,6 +95,8 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - `Ladder(x, top, bottom)`: compared with `player.y`, the top of the sprite, not the feet.
 - The player stands at `platform.y - 68` (`STANDING_HEIGHT`).
 - `Animation.frames` lists image numbers in the order they are shown, such as `(0, 1, 2, 1)`.
+- `Animation.ahead`: for each image, how many pixels it starts ahead of the body, so the body stays in place. Only for drawing.
+- `Attack(animation, hit_position, reach)`: `hit_position` counts from 0 in `animation.frames`; `reach` is pixels in front of the body.
 
 ## Assets (`maplethings/`)
 

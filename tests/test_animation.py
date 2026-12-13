@@ -32,3 +32,16 @@ def test_play_restarts_only_when_the_animation_changes():
     assert animator.frame == 1
     animator.play(second)
     assert animator.frame == 0
+
+
+def test_ahead_follows_the_image_shown():
+    animator = Animator(Animation("a", (0, 1), 1, loop=False, ahead=(3, 5)))
+    shown = []
+    for _ in range(3):
+        shown.append(animator.ahead)
+        animator.advance()
+    assert shown == [3, 5, 5]
+
+
+def test_ahead_is_zero_when_not_given():
+    assert Animator(Animation("a", (0, 1), 1)).ahead == 0

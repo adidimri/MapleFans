@@ -9,6 +9,9 @@ class Animation:
     ticks: int  # game frames each image stays on screen
     loop: bool = True
     loop_from: int = 0  # position in `frames` to continue from after the first round
+    # How many pixels ahead of the body each image in `frames` starts, such as for an
+    # outstretched sword. Only for drawing. Empty means 0 for every image.
+    ahead: tuple[int, ...] = ()
 
     @property
     def length(self) -> int:
@@ -45,6 +48,14 @@ class Animator:
         return not self.animation.loop and self.tick >= self.animation.length
 
     @property
+    def position(self) -> int:
+        """Where the animation is in its `frames`."""
+        return min(self.tick // self.animation.ticks, len(self.animation.frames) - 1)
+
+    @property
     def frame(self) -> int:
-        position = min(self.tick // self.animation.ticks, len(self.animation.frames) - 1)
-        return self.animation.frames[position]
+        return self.animation.frames[self.position]
+
+    @property
+    def ahead(self) -> int:
+        return self.animation.ahead[self.position] if self.animation.ahead else 0

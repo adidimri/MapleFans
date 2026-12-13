@@ -12,7 +12,7 @@ from maplefans.settings import FPS
 
 WANDER_SECONDS = (3, 7)
 CHASE_TICKS = 30 * FPS
-HURT_TICKS = FPS // 2
+HURT_TICKS = FPS
 KNOCKBACK_TICKS = FPS // 4
 # How far past the player a chasing monster walks before it turns around.
 CHASE_OVERSHOOT = 100
@@ -89,7 +89,7 @@ class Monster(Entity):
                 self.x += 1
             elif push is Direction.LEFT and self.x > self.platform.left:
                 self.x -= 1
-        if self.hurt_ticks <= 0:
+        if self.hurt_ticks < 0:  # not 0, so the hurt image is drawn for all HURT_TICKS frames
             self.state = MonsterState.CHASE
             self.animator.play(self.kind.move)
 

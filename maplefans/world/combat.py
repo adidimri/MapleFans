@@ -5,18 +5,14 @@ from maplefans.entities.entity import Direction, Entity
 from maplefans.entities.monster import Monster
 from maplefans.entities.player import Player
 
-# How far behind the player's left edge a swing to the left reaches.
-LEFT_REACH = 50
-
 
 def weapon_box(player: Player) -> pygame.Rect:
-    """The area the weapon covers in front of the player."""
-    if player.direction is Direction.LEFT:
-        left = player.x - LEFT_REACH
-    else:
-        left = player.x + player.width // 2
+    """The area the sword hits: from the middle of the body to the end of its reach."""
+    reach = player.attack.reach
+    half = player.width // 2
+    left = player.x - reach if player.direction is Direction.LEFT else player.x + half
     return pygame.Rect(
-        left, player.y + player.height // 4, LEFT_REACH + player.width // 2, player.height * 3 // 4,
+        left, player.y + player.height // 4, player.width - half + reach, player.height * 3 // 4,
     )
 
 
@@ -29,8 +25,8 @@ def touches(box: pygame.Rect, entity: Entity) -> bool:
 
 
 def attack_monsters(player: Player, monsters: list[Monster]) -> None:
-    """Hurt the monsters the current swing touches. A swing hits each monster once."""
-    if not player.attacking:
+    """Hurt the monsters the sword touches. A swing hits each monster once."""
+    if not player.sword_hits:
         return
     box = weapon_box(player)
     for monster in monsters:

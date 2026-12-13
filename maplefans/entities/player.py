@@ -1,5 +1,6 @@
 """The player: states, movement and drawing."""
 import random
+from dataclasses import dataclass
 from enum import Enum, auto
 
 import pygame
@@ -13,18 +14,30 @@ from maplefans.settings import FPS, JUMP_START, MAP_LEFT_EDGE, MAP_RIGHT_EDGE
 from maplefans.world import physics
 from maplefans.world.game_map import GameMap
 
-WALK = Animation("walk1", (0, 1, 2, 3, 2), 9, loop_from=1)
+
+@dataclass(frozen=True)
+class Attack:
+    animation: Animation
+    hit_position: int  # which image in `animation.frames` deals damage, counted from 0
+    reach: int  # how many pixels in front of the body the sword hits
+
+
+# `ahead` keeps the body in place. It is measured by finding the head of the standing
+# image in each image. In an attack the head leans ahead with the torso, up to 8 pixels.
+WALK = Animation("walk1", (0, 1, 2, 3, 2), 9, loop_from=1, ahead=(0, 4, 0, 0, 0))
 STAND = Animation("stand1", (0, 1, 2, 1), 30)
 JUMP = Animation("jump", (0,), 1)
-PRONE = Animation("prone", (0, 1), 30)
-ALERT = Animation("alert", (0, 1, 2, 3), 20)
+PRONE = Animation("prone", (0, 1), 30, ahead=(3, 3))
+ALERT = Animation("alert", (0, 1, 2, 3), 20, ahead=(2, 2, 2, 2))
 CLIMB = Animation("ladder", (1, 2), 15)
+# `reach` is measured from the images. No image of swingO1 and swingO2 shows the sword in
+# front of the body, so they hit at the end of the slash, as far as the longest stab.
 ATTACKS = (
-    Animation("swingO1", (0, 1, 2), 13, loop=False),
-    Animation("swingO2", (0, 1, 2), 13, loop=False),
-    Animation("swingO3", (0, 1, 2), 13, loop=False),
-    Animation("stabO1", (0, 1), 26, loop=False),
-    Animation("stabO2", (0, 1), 26, loop=False),
+    Attack(Animation("swingO1", (0, 1, 2), 13, loop=False, ahead=(7, 7, 8)), hit_position=2, reach=30),
+    Attack(Animation("swingO2", (0, 1, 2), 13, loop=False, ahead=(0, 5, 8)), hit_position=2, reach=30),
+    Attack(Animation("swingO3", (0, 1, 2), 13, loop=False, ahead=(2, 27, 8)), hit_position=1, reach=25),
+    Attack(Animation("stabO1", (0, 1), 26, loop=False, ahead=(1, 32)), hit_position=1, reach=30),
+    Attack(Animation("stabO2", (0, 1), 26, loop=False, ahead=(2, 29)), hit_position=1, reach=27),
 )
 
 DAMAGE_RANGE = (4, 6)
@@ -60,6 +73,7 @@ class Player(Entity):
         # A jump from standing goes straight up and cannot be steered.
         self.steering_locked = False
         self.damage_range = DAMAGE_RANGE
+        self.attack = ATTACKS[0]  # the latest one; replaced when a swing starts
         self.attack_ticks = 0
         self.air_attack_used = False
         self.swing_damage = 0
@@ -73,6 +87,11 @@ class Player(Entity):
     @property
     def attacking(self) -> bool:
         return self.attack_ticks > 0
+
+    @property
+    def sword_hits(self) -> bool:
+        """True while the image on screen is the one that deals damage."""
+        return self.attacking and self.animator.position == self.attack.hit_position
 
     def update(self, actions: Actions, game_map: GameMap) -> None:
         self.x = min(max(self.x, MAP_LEFT_EDGE), MAP_RIGHT_EDGE)
@@ -115,6 +134,7 @@ class Player(Entity):
             self.x = ladder.x
             if self.state is PlayerState.JUMP:
                 self.momentum = None
+                self.jump_counter = JUMP_START  # the jump ends here, so a fall starts from zero speed
             if self.y < ladder.top:  # standing or jumping just above the ladder
                 if step < 0:
                     self.state = PlayerState.FALL
@@ -122,6 +142,7 @@ class Player(Entity):
                 self.y = ladder.top
             self.ladder = ladder
             self.dropped_from = None
+            self.jump_counter = JUMP_START
             self.air_attack_used = False
             self.state = PlayerState.CLIMB
 
@@ -217,9 +238,9 @@ class Player(Entity):
             self._start_swing()
 
     def _start_swing(self) -> None:
-        animation = self.rng.choice(ATTACKS)
-        self.animator.restart(animation)
-        self.attack_ticks = animation.length
+        self.attack = self.rng.choice(ATTACKS)
+        self.animator.restart(self.attack.animation)
+        self.attack_ticks = self.attack.animation.length
         self.swing_damage = self.rng.randint(*self.damage_range)
         self.hit_by_swing.clear()
 
@@ -245,7 +266,15 @@ class Player(Entity):
         image = assets.load_image(self.image_path())
         # Keep the feet in place when an image is shorter than the player.
         gap = 0 if self.state is PlayerState.CLIMB else max(0, self.height - image.get_height())
-        win.blit(image, (self.x, self.y + gap))
+        win.blit(image, (self._image_left(image), self.y + gap))
+
+    def _image_left(self, image: pygame.Surface) -> float:
+        """Where the image starts, so that the body stays in place whatever its width."""
+        if self.state is PlayerState.CLIMB:
+            return self.x
+        if self.direction is Direction.LEFT:
+            return self.x - self.animator.ahead
+        return self.x + self.width + self.animator.ahead - image.get_width()
 
     def image_path(self) -> str:
         if self.animator.animation == CLIMB:
@@ -258,7 +287,7 @@ class Player(Entity):
 
     def preload_images(self) -> None:
         for direction in Direction:
-            for animation in (WALK, STAND, JUMP, PRONE, ALERT, *ATTACKS):
+            for animation in (WALK, STAND, JUMP, PRONE, ALERT, *(attack.animation for attack in ATTACKS)):
                 assets.preload(self._folder(direction), animation)
 
 

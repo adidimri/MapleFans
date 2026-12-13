@@ -6,6 +6,7 @@ from maplefans.data.maps import SNAIL_HILL, MapData, Platform
 from maplefans.data.monsters import SNAIL
 from maplefans.entities.entity import Direction
 from maplefans.entities.monster import CHASE_TICKS, HURT_TICKS, Monster, MonsterState
+from maplefans.settings import FPS
 from maplefans.world.game_map import RESPAWN_EVERY, GameMap
 
 FAR_AWAY = -10_000
@@ -33,6 +34,45 @@ def test_hit_monster_is_pushed_away_and_faces_the_attacker(snail, push):
     for _ in range(HURT_TICKS - 1):
         snail.update(FAR_AWAY)
     assert (snail.x - 500) * push.sign > 10
+
+
+def test_hurt_image_stays_for_one_second(snail):
+    snail.take_hit(1, Direction.RIGHT)
+    for _ in range(FPS):
+        snail.update(FAR_AWAY)
+        assert snail.animator.animation == SNAIL.hurt
+    snail.update(FAR_AWAY)
+    assert snail.state is MonsterState.CHASE
+    assert snail.animator.animation == SNAIL.move
+
+
+@pytest.mark.parametrize("push", list(Direction))
+def test_knockback_is_15_pixels_in_the_first_quarter_second(snail, push):
+    snail.take_hit(1, push)
+    for frame in range(1, FPS + 1):
+        snail.update(FAR_AWAY)
+        assert (snail.x - 500) * push.sign == min(frame, 15)
+
+
+def test_second_hit_restarts_the_hurt_second_and_pushes_again(snail):
+    snail.take_hit(1, Direction.RIGHT)
+    for _ in range(FPS - 10):
+        snail.update(FAR_AWAY)
+    snail.take_hit(1, Direction.RIGHT)
+    for _ in range(FPS):
+        snail.update(FAR_AWAY)
+        assert snail.animator.animation == SNAIL.hurt
+    assert snail.x == 500 + 2 * 15
+    snail.update(FAR_AWAY)
+    assert snail.state is MonsterState.CHASE
+
+
+def test_killing_blow_while_hurt_starts_the_death_animation(snail):
+    snail.take_hit(1, Direction.RIGHT)
+    snail.update(FAR_AWAY)
+    snail.take_hit(SNAIL.hp, Direction.RIGHT)
+    assert snail.state is MonsterState.DYING
+    assert snail.animator.animation == SNAIL.die
 
 
 def test_hit_monster_chases_and_then_calms_down(snail):
