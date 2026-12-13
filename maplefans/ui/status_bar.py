@@ -17,18 +17,24 @@ LIGHT_EDGE = (248, 250, 252)
 DARK_EDGE = (40, 46, 58)
 GAUGE_EDGE = (150, 158, 172)
 SILVER = ((214, 220, 228), (150, 158, 170), (108, 116, 130))  # from top to bottom
-TRAY = ((34, 38, 48), (58, 64, 78))
+TRAY = ((238, 241, 245), (206, 212, 221))
 SKY = ((168, 212, 240), (226, 242, 236))
 BUTTON = ((122, 170, 214), (58, 104, 158))
-EMPTY = ((34, 35, 40), (52, 54, 62))
 HP_RED = (222, 44, 52)
 MP_BLUE = (46, 122, 226)
 EXP_GOLD = (236, 196, 40)
+# The empty part of each gauge is a pale version of its color.
+HP_EMPTY = ((226, 176, 178), (246, 208, 208))
+MP_EMPTY = ((168, 194, 230), (204, 222, 246))
+EXP_EMPTY = ((228, 212, 158), (248, 236, 196))
+HP_TITLE = (160, 20, 30)
+MP_TITLE = (20, 70, 160)
+EXP_TITLE = (120, 84, 0)
 TEXT_OUTLINE = (20, 20, 24)
 CHAT_TEXT = (20, 20, 20)
 CHAT_HINT = (130, 134, 142)
 BUTTON_OUTLINE = (30, 60, 100)
-LEVEL_TITLE = (214, 220, 230)
+LEVEL_TITLE = (50, 58, 74)
 LEVEL_ORANGE = (255, 186, 60)
 LEVEL_OUTLINE = (60, 30, 6)
 
@@ -124,11 +130,15 @@ def _background() -> pygame.Surface:
 
     _draw_box(bar, GAUGE_TRAY, 5, (LIGHT_EDGE,))
     _draw_box(bar, GAUGE_TRAY.move(0, -1), 5, TRAY)
-    for name, box, color in (("HP", HP_GAUGE, HP_RED), ("MP", MP_GAUGE, MP_BLUE), ("EXP", EXP_GAUGE, EXP_GOLD)):
-        title = _font(15).render(name, True, _mix(color, WHITE, 0.45))
+    for name, box, color, empty in (
+        ("HP", HP_GAUGE, HP_TITLE, HP_EMPTY),
+        ("MP", MP_GAUGE, MP_TITLE, MP_EMPTY),
+        ("EXP", EXP_GAUGE, EXP_TITLE, EXP_EMPTY),
+    ):
+        title = _font(15).render(name, True, color)
         bar.blit(title, title.get_rect(midleft=(box.x - GAUGE_TITLE_WIDTH, box.centery)))
         _draw_box(bar, box.inflate(4, 4), 5, (GAUGE_EDGE,))
-        _draw_box(bar, box, 4, EMPTY)
+        _draw_box(bar, box, 4, empty)
     return bar
 
 

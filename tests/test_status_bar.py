@@ -24,9 +24,10 @@ def portrait(bar, player) -> bytes:
 
 
 def filled(win, gauge) -> int:
-    """How many pixels of the gauge have a color, in a row above the text."""
-    row = TOP + gauge.y + 2
-    return sum(max(win.get_at((x, row))[:3]) > 100 for x in range(gauge.left, gauge.right))
+    """How many pixels of the gauge differ from an empty one, in a row above the text."""
+    row = gauge.y + 2
+    empty = status_bar._background()
+    return sum(win.get_at((x, TOP + row)) != empty.get_at((x, row)) for x in range(gauge.left, gauge.right))
 
 
 def test_bar_covers_only_the_bottom_72_pixels(bar, player):
