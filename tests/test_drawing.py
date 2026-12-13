@@ -57,10 +57,10 @@ def test_player_lies_on_the_ground(player):
 
 
 @pytest.mark.parametrize("direction", Direction)
-@pytest.mark.parametrize("attack", ATTACKS, ids=lambda attack: attack.action)
+@pytest.mark.parametrize("attack", ATTACKS, ids=lambda attack: attack.animation.action)
 def test_attack_never_moves_the_body_back(player, attack, direction):
     player.direction = direction
-    leans = lean(player, attack)
+    leans = lean(player, attack.animation)
     assert leans == sorted(leans)
     assert 0 <= leans[0] and leans[-1] <= MAX_LEAN
 
@@ -73,5 +73,5 @@ def test_body_stays_in_place(player, animation, direction):
 
 
 def test_ahead_has_one_number_per_image():
-    for animation in (WALK, STAND, JUMP, PRONE, ALERT, *ATTACKS):
+    for animation in (WALK, STAND, JUMP, PRONE, ALERT, *(attack.animation for attack in ATTACKS)):
         assert len(animation.ahead) in (0, len(animation.frames))
