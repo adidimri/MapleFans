@@ -18,9 +18,9 @@ Run from the project root, in PowerShell.
 
 ## Git rules
 
-- Work on branch `v2-13-12-26`, created from `origin/develop`.
+- Work on branch `v3-12-12-26`, created from `develop`. Each version gets its own branch from `develop`.
 - Each fix gets its own commit with a clear message.
-- **Never merge to `develop` or `master`.** Do not push or open a pull request unless asked.
+- **Never merge to `develop` or `master` unless the user asks for that specific merge.** Do not push or open a pull request unless asked.
 
 ## Current game state
 
