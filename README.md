@@ -14,9 +14,9 @@ Explore a map, climb ladders, jump between platforms and fight snails.
 
 | Monster | HP | Damage |
 | --- | --- | --- |
-| Snail | 8 | 2 |
-| Blue Snail | 15 | 4 |
-| Red Snail | 45 | 8 |
+| Snail | 8 | 1-3 |
+| Blue Snail | 15 | 3-5 |
+| Red Snail | 45 | 6-10 |
 
 ## Running
 
@@ -102,7 +102,7 @@ flowchart TD
 
    ```python
    GREEN_MUSHROOM = MonsterType(
-       name="Green Mushroom", folder="green mushroom", hp=25, damage=5, width=56, height=52, speed=1,
+       name="Green Mushroom", folder="green mushroom", hp=25, damage=(4, 6), width=56, height=52, speed=1,
        move=Animation("move", (0, 1, 2, 3), 10),
        die=Animation("die1", (0, 1, 2, 3), 15, loop=False),
    )

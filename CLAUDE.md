@@ -33,7 +33,7 @@ Run from the project root, in PowerShell.
 Update this section when a feature is added.
 
 - **Player**: 50 HP. Walks left and right, climbs ladders up and down, jumps (also off ladders), lies prone, attacks (4-6 damage).
-- **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player 2, 4 or 8 HP.
+- **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP.
 - **Maps**: one map (`maps/1.jpg`) with platforms and two ladders.
 
 ## Roadmap
@@ -93,7 +93,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - A jump from standing cannot be steered. Turning around in the air halves the speed.
 - Jumping and falling use one constant `GRAVITY`, in pixels and seconds. The player lands when the feet reach a platform from above.
 - On a ladder, a new press of Alt with left or right jumps off to that side. That ladder cannot be grabbed again until landing.
-- A living monster that touches the player's body costs `MonsterType.damage` HP. The player then shows the `hit` face and is safe, both for 0.75 seconds.
+- A living monster that touches the player's body costs a random value from `MonsterType.damage`. The player then shows the `hit` face and is safe, both for 0.75 seconds.
 - At 0 HP the player starts again at the starting point with full HP. Nothing heals the player yet.
 - A monster that was hit is pushed back and shows its hurt image for 0.75 seconds, then chases the player for 30 seconds.
 
