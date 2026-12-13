@@ -39,7 +39,7 @@ class Map:##########################MAP
         if int(time.time() % 10) == 0:
             if len(currect_map.all_monster_list) < currect_map.number_of_monster:
                 currect_map.make_copies()
-        for monster_name in self.all_monster_list:
+        for monster_name in list(self.all_monster_list):
             monster = self.all_monster_dict[monster_name]
             if not monster.alive:
                 if monster.walkCount == len(monster.dieLeft) * monster.frames:
