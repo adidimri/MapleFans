@@ -1,0 +1,107 @@
+# MapleFans
+
+MapleStory fan game in Python + pygame. README.md has the controls and the NEXON disclaimer; keep the disclaimer.
+
+## Commands
+
+Run from the project root, in PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe main.py                      # run the game
+.\.venv\Scripts\python.exe -m pytest                   # tests, no window needed
+.\.venv\Scripts\python.exe -m mypy main.py maplefans    # type check
+```
+
+- Use `.venv` (Python 3.13, pygame 2.6). `venv/` is an old Python 3.8 environment; ignore it.
+- `test/` is git-ignored and holds only images. The automated tests are in `tests/`.
+- Run the tests and the type check before every commit.
+
+## Git rules
+
+- Work on branch `v2-13-12-26`, created from `origin/develop`.
+- Each fix gets its own commit with a clear message.
+- **Never merge to `develop` or `master`.** Do not push or open a pull request unless asked.
+
+## Current game state
+
+Update this section when a feature is added.
+
+- **Player**: walks left and right, climbs ladders up and down, jumps, lies prone, attacks (4-6 damage).
+- **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. They cannot hurt the player yet.
+- **Maps**: one map (`maps/1.jpg`) with platforms and two ladders.
+
+## Roadmap
+
+1. Player can get hurt: HP, damage from touching monsters, hurt animation, death.
+2. Sound, NPCs and UI: background music, characters to talk to, HP/EXP bar.
+3. Quests, given by NPCs.
+
+## Agents
+
+Project agents are in `.claude/agents/`:
+
+- `animation`: sprites, frames, animation speed and alignment.
+- `ui`: everything drawn on top of the world, such as bars, name tags, dialogs and menus.
+- `quests`: quest design, dialog, balancing and progress tracking.
+
+## Architecture
+
+```
+main.py                 starts the game, nothing else
+maplefans/
+  settings.py           screen, FPS, physics numbers, assets path
+  game.py               window, loop (input -> update -> draw), current map
+  controls.py           keys -> Actions
+  assets.py             cached image loading
+  animation.py          Animation (frames and speed) and Animator (plays one)
+  data/monsters.py      one MonsterType per monster
+  data/maps.py          one MapData per map
+  entities/             entity.py (Entity, Direction), player.py, monster.py
+  world/game_map.py     GameMap: ladders, living monsters, spawning
+  world/physics.py      jump and fall steps, landing
+  world/combat.py       weapon area, hit checks
+  ui/monster_hud.py     monster HP bar and name tag
+tests/
+```
+
+Keep to these rules:
+
+- The player and each monster have one state (`PlayerState`, `MonsterState`) and one `Direction`. Do not add left/right flags.
+- Attack and alert are timers next to the player's state, because an attack can overlap a jump or fall.
+- `update()` changes the game; `draw()` only draws.
+- No global map, and nothing loads or spawns on import.
+- Timers count frames at 60 FPS, not `time.time()`. Pass a seeded `random.Random` in tests.
+- Game logic must work without images, so tests need no window.
+
+To add a monster: put its images in both the `left` and `right` folders, add a `MonsterType` in `data/monsters.py`, and list it in a map's `monsters`.
+To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HILL`; there is no way to change maps yet.
+
+## Gameplay rules
+
+- Each swing deals one random value from the player's `damage_range` (4-6 for now) and hits each monster at most once. Holding Ctrl keeps swinging.
+- Attacking on the ground stops the player. In the air the jump or fall continues, and only one attack is allowed until landing or grabbing a ladder.
+- No attacking on ladders.
+- Down + Alt drops through a platform to the one below. On the ground it does nothing.
+- A jump from standing cannot be steered. Turning around in the air halves the speed.
+- A monster that was hit is pushed back, then chases the player for 30 seconds.
+
+## Data formats
+
+- `Platform(left, right, y, spawn_slots)`: `spawn_slots` is how many living monsters fit on it. A map with fewer slots than `monster_count` raises an error.
+- `Ladder(x, top, bottom)`: compared with `player.y`, the top of the sprite, not the feet.
+- The player stands at `platform.y - 68` (`STANDING_HEIGHT`).
+- `Animation.frames` lists image numbers in the order they are shown, such as `(0, 1, 2, 1)`.
+
+## Assets (`maplethings/`)
+
+- Player: `characters/<left|right>/<sex>/<clothes>/<face>/0/<action>_<n>.png`
+- Monster: `monster/<left|right>/<name>/<action>_<n>.png`, with actions `move`, `stand`, `hit1`, `die1`
+- Map: `maps/<n>.jpg`, except 2 and 35, which are `.png`.
+- About 16,500 files: never list or search this folder without a filter.
+- Most of it is unused so far: other maps and monsters, items, skills, NPCs, portals, music.
+
+## Known issues
+
+Remove each one once it is fixed.
+
+- There are no female ladder images; the male ones are always used.

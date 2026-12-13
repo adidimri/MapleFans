@@ -1,0 +1,266 @@
+"""The player: states, movement and drawing."""
+import random
+from enum import Enum, auto
+
+import pygame
+
+from maplefans import assets
+from maplefans.animation import Animation
+from maplefans.controls import Actions
+from maplefans.data.maps import Ladder, Platform
+from maplefans.entities.entity import Direction, Entity
+from maplefans.settings import FPS, JUMP_START, MAP_LEFT_EDGE, MAP_RIGHT_EDGE
+from maplefans.world import physics
+from maplefans.world.game_map import GameMap
+
+WALK = Animation("walk1", (0, 1, 2, 3, 2), 9, loop_from=1)
+STAND = Animation("stand1", (0, 1, 2, 1), 30)
+JUMP = Animation("jump", (0,), 1)
+PRONE = Animation("prone", (0, 1), 30)
+ALERT = Animation("alert", (0, 1, 2, 3), 20)
+CLIMB = Animation("ladder", (1, 2), 15)
+ATTACKS = (
+    Animation("swingO1", (0, 1, 2), 13, loop=False),
+    Animation("swingO2", (0, 1, 2), 13, loop=False),
+    Animation("swingO3", (0, 1, 2), 13, loop=False),
+    Animation("stabO1", (0, 1), 26, loop=False),
+    Animation("stabO2", (0, 1), 26, loop=False),
+)
+
+DAMAGE_RANGE = (4, 6)
+# After an attack the player stays in a fighting stance for a while.
+ALERT_TICKS = 3 * FPS
+
+
+class PlayerState(Enum):
+    STAND = auto()
+    WALK = auto()
+    JUMP = auto()
+    FALL = auto()
+    CLIMB = auto()
+    PRONE = auto()
+
+
+class Player(Entity):
+    def __init__(self, x: float, platform: Platform, sex: str = "male", clothes: str = "regular",
+                 face: str = "default", rng: random.Random | None = None) -> None:
+        super().__init__(x, physics.standing_y(platform), 49, 72, STAND)
+        self.speed = 2
+        self.sex = sex
+        self.clothes = clothes
+        self.face = face
+        self.rng = rng or random.Random()
+        self.state = PlayerState.STAND
+        self.platform = platform
+        self.ladder: Ladder | None = None
+        self.dropped_from: Platform | None = None  # ignored until the next landing
+        self.jump_counter = JUMP_START
+        # The direction a jump or fall carries the player, whichever way they turn.
+        self.momentum: Direction | None = None
+        # A jump from standing goes straight up and cannot be steered.
+        self.steering_locked = False
+        self.damage_range = DAMAGE_RANGE
+        self.attack_ticks = 0
+        self.air_attack_used = False
+        self.swing_damage = 0
+        self.hit_by_swing: set[Entity] = set()
+        self.alert_ticks = 0
+
+    @property
+    def in_air(self) -> bool:
+        return self.state in (PlayerState.JUMP, PlayerState.FALL)
+
+    @property
+    def attacking(self) -> bool:
+        return self.attack_ticks > 0
+
+    def update(self, actions: Actions, game_map: GameMap) -> None:
+        self.x = min(max(self.x, MAP_LEFT_EDGE), MAP_RIGHT_EDGE)
+        self.alert_ticks = max(0, self.alert_ticks - 1)
+        if self.in_air or not self.attacking:
+            self._move(actions, game_map)
+        self._update_attack(actions)
+        self._animate()
+
+    # Movement
+
+    def _move(self, actions: Actions, game_map: GameMap) -> None:
+        if self.state is PlayerState.PRONE and not actions.down:
+            self.state = PlayerState.STAND
+        if actions.up and not self.attacking:
+            self._climb(game_map, -self.speed)
+        if actions.down and not self.in_air:
+            if self.state is PlayerState.STAND:
+                self.state = PlayerState.PRONE
+            self._climb(game_map, self.speed)
+        if self.state is PlayerState.CLIMB:
+            return
+
+        if actions.jump:
+            if self.state is PlayerState.PRONE:
+                self._drop(game_map)
+            self._jump()
+        if self.state is PlayerState.JUMP:
+            self._rise(actions)
+        if self.state is PlayerState.FALL:
+            self._fall(actions, game_map)
+        if not self.in_air and not self.attacking:
+            self._walk(actions)
+
+    def _climb(self, game_map: GameMap, step: int) -> None:
+        if self.state is not PlayerState.CLIMB:
+            ladder = game_map.ladder_at(self.x, self.y)
+            if ladder is None:
+                return
+            self.x = ladder.x
+            if self.state is PlayerState.JUMP:
+                self.momentum = None
+            if self.y < ladder.top:  # standing or jumping just above the ladder
+                if step < 0:
+                    self.state = PlayerState.FALL
+                    return
+                self.y = ladder.top
+            self.ladder = ladder
+            self.dropped_from = None
+            self.air_attack_used = False
+            self.state = PlayerState.CLIMB
+
+        assert self.ladder is not None
+        if self.ladder.top <= self.y <= self.ladder.bottom:
+            self.y += step
+            self.animator.play(CLIMB)
+            self.animator.advance()
+        else:
+            self.ladder = None
+            self.state = PlayerState.FALL
+
+    def _jump(self) -> None:
+        if self.state in (PlayerState.STAND, PlayerState.WALK):
+            self.steering_locked = self.state is PlayerState.STAND
+            self.state = PlayerState.JUMP
+        if self.state is PlayerState.JUMP:
+            # Holding the key while rising lets the player turn the jump around.
+            self.momentum = self.direction
+
+    def _drop(self, game_map: GameMap) -> None:
+        """Fall through the platform, if there is another one below."""
+        platforms = game_map.data.platforms
+        if any(p.y > self.platform.y and physics.is_over(p, self.x, self.width) for p in platforms):
+            self.dropped_from = self.platform
+            self.state = PlayerState.FALL
+
+    def _rise(self, actions: Actions) -> None:
+        self.y -= physics.rise_step(self.jump_counter)
+        self.jump_counter -= 1
+        self._steer(actions)
+        if self.jump_counter < 0:
+            self.jump_counter = JUMP_START
+            self.state = PlayerState.FALL
+
+    def _fall(self, actions: Actions, game_map: GameMap) -> None:
+        self._steer(actions)
+        platforms = tuple(p for p in game_map.data.platforms if p is not self.dropped_from)
+        platform = physics.find_landing(platforms, self.x, self.y, self.width)
+        if platform is not None:
+            self._land(platform)
+        else:
+            self.y += physics.fall_step(self.jump_counter)
+            self.jump_counter += 1
+
+    def _steer(self, actions: Actions) -> None:
+        """Move sideways in the air: full speed forward, half speed when facing back."""
+        if self.momentum is None:
+            return
+        back = self.momentum.opposite
+        if _pressed(actions, self.momentum):
+            self.direction = self.momentum
+            speed = self.speed
+        elif _pressed(actions, back):
+            self.direction = back
+            speed = self.speed // 2
+        else:
+            return
+        if not self.steering_locked:
+            self.x += speed * self.momentum.sign
+
+    def _land(self, platform: Platform) -> None:
+        self.y = physics.standing_y(platform)
+        self.platform = platform
+        self.dropped_from = None
+        self.jump_counter = JUMP_START
+        self.momentum = None
+        self.steering_locked = False
+        self.air_attack_used = False
+        self.state = PlayerState.STAND
+
+    def _walk(self, actions: Actions) -> None:
+        if not physics.is_over(self.platform, self.x, self.width):
+            self.momentum = self.direction
+            self.state = PlayerState.FALL
+        elif actions.right or actions.left:
+            self.direction = Direction.RIGHT if actions.right else Direction.LEFT
+            self.x += self.speed * self.direction.sign
+            self.state = PlayerState.WALK
+        elif self.state is PlayerState.WALK:
+            self.state = PlayerState.STAND
+
+    # Attacking
+
+    def _update_attack(self, actions: Actions) -> None:
+        if self.attacking:
+            self.attack_ticks -= 1
+            if not self.attacking:
+                self.alert_ticks = ALERT_TICKS
+        can_attack = not self.attacking and not self.air_attack_used and self.state is not PlayerState.CLIMB
+        if actions.attack and can_attack:
+            self.air_attack_used = self.in_air
+            self._start_swing()
+
+    def _start_swing(self) -> None:
+        animation = self.rng.choice(ATTACKS)
+        self.animator.restart(animation)
+        self.attack_ticks = animation.length
+        self.swing_damage = self.rng.randint(*self.damage_range)
+        self.hit_by_swing.clear()
+
+    # Drawing
+
+    def _animate(self) -> None:
+        if self.state is PlayerState.CLIMB:
+            self.animator.play(CLIMB)  # moves only while climbing, see _climb
+            return
+        if self.attacking:
+            pass  # the swing was chosen in _start_swing
+        elif self.in_air:
+            self.animator.play(JUMP)
+        elif self.state is PlayerState.PRONE:
+            self.animator.play(PRONE)
+        elif self.state is PlayerState.WALK:
+            self.animator.play(WALK)
+        else:
+            self.animator.play(ALERT if self.alert_ticks > 0 else STAND)
+        self.animator.advance()
+
+    def draw(self, win: pygame.Surface) -> None:
+        image = assets.load_image(self.image_path())
+        # Keep the feet in place when an image is shorter than the player.
+        gap = 0 if self.state is PlayerState.CLIMB else max(0, self.height - image.get_height())
+        win.blit(image, (self.x, self.y + gap))
+
+    def image_path(self) -> str:
+        if self.animator.animation == CLIMB:
+            # Only the male character has ladder images.
+            return f"characters/left/male/regular/ladder/{self.animator.frame}.png"
+        return assets.frame_path(self._folder(self.direction), self.animator.animation, self.animator.frame)
+
+    def _folder(self, direction: Direction) -> str:
+        return f"characters/{direction.value}/{self.sex}/{self.clothes}/{self.face}/0"
+
+    def preload_images(self) -> None:
+        for direction in Direction:
+            for animation in (WALK, STAND, JUMP, PRONE, ALERT, *ATTACKS):
+                assets.preload(self._folder(direction), animation)
+
+
+def _pressed(actions: Actions, direction: Direction) -> bool:
+    return actions.right if direction is Direction.RIGHT else actions.left

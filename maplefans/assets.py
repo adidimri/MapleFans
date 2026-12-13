@@ -1,0 +1,26 @@
+"""Image loading. Every image is read from disk once."""
+from functools import lru_cache
+
+import pygame
+
+from maplefans.animation import Animation
+from maplefans.settings import ASSETS
+
+
+@lru_cache(maxsize=None)
+def load_image(path: str) -> pygame.Surface:
+    """Load an image by its path inside the assets folder."""
+    image = pygame.image.load(str(ASSETS / path))
+    if pygame.display.get_surface() is None:
+        return image
+    return image.convert_alpha()
+
+
+def frame_path(folder: str, animation: Animation, frame: int) -> str:
+    return f"{folder}/{animation.action}_{frame}.png"
+
+
+def preload(folder: str, animation: Animation) -> None:
+    """Load all frames of an animation now, so the game does not stutter later."""
+    for frame in set(animation.frames):
+        load_image(frame_path(folder, animation, frame))
