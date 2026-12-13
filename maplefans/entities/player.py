@@ -112,10 +112,11 @@ class Player(Entity):
             self.x = ladder.x
             if self.state is PlayerState.JUMP:
                 self.momentum = None
-            if self.y < ladder.top:  # just above the ladder: drop onto the platform there
-                if self.state is not PlayerState.PRONE:
+            if self.y < ladder.top:  # standing or jumping just above the ladder
+                if step < 0:
                     self.state = PlayerState.FALL
-                return
+                    return
+                self.y = ladder.top
             self.ladder = ladder
             self.air_attack_used = False
             self.state = PlayerState.CLIMB

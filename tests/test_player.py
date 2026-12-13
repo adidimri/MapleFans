@@ -82,3 +82,14 @@ def test_walking_off_an_edge_lands_on_the_platform_below(player, hold):
     hold(80)
     below = SNAIL_HILL.platforms[3]
     assert (player.state, player.y) == (PlayerState.STAND, standing_y(below))
+
+
+@pytest.mark.parametrize("number, top, below", [(0, 4, 0), (1, 8, 4)])
+def test_climbing_down_from_the_platform_above(player, hold, number, top, below):
+    ladder, platforms = SNAIL_HILL.ladders[number], SNAIL_HILL.platforms
+    player.x, player.y, player.platform = ladder.x + 5, standing_y(platforms[top]), platforms[top]
+    hold(20, down=True)
+    assert player.state is PlayerState.CLIMB and player.x == ladder.x
+    hold(150, down=True)
+    hold(5)
+    assert (player.state, player.y) == (PlayerState.STAND, standing_y(platforms[below]))
