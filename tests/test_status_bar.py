@@ -1,9 +1,10 @@
 import pygame
 import pytest
 
+from maplefans.chat import Chat
 from maplefans.data.levels import exp_needed
 from maplefans.ui import status_bar
-from maplefans.ui.status_bar import EXP_GAUGE, HP_GAUGE, MP_GAUGE, PORTRAIT, TOP, StatusBar
+from maplefans.ui.status_bar import CHAT_LINE, EXP_GAUGE, HP_GAUGE, MP_GAUGE, PORTRAIT, TOP, StatusBar
 
 
 @pytest.fixture
@@ -12,9 +13,9 @@ def bar() -> StatusBar:
     return StatusBar()
 
 
-def drawn(bar, player) -> pygame.Surface:
+def drawn(bar, player, chat=None) -> pygame.Surface:
     win = pygame.Surface((1280, 720))
-    bar.draw(win, player)
+    bar.draw(win, player, chat or Chat())
     return win
 
 
@@ -80,3 +81,31 @@ def test_drawing_does_not_change_the_portrait(bar, player):
     for _ in range(200):
         drawn(bar, player)
     assert bar.portrait.tick == 0
+
+
+def dark_columns(win) -> list[int]:
+    """Where the typed text and the cursor are, inside the chat line."""
+    line = CHAT_LINE.inflate(-6, -6)
+    return [x for x in range(line.left, line.right)
+            if any(max(win.get_at((x, TOP + y))[:3]) < 60 for y in range(line.top, line.bottom))]
+
+
+def test_60_wide_letters_and_the_cursor_fit_in_the_chat_line(bar, player):
+    chat = Chat()
+    chat.open = True
+    chat.text = "i"
+    short = dark_columns(drawn(bar, player, chat))[-1]
+    for letter in "W@%Mm":
+        chat.text = letter * 60
+        end = dark_columns(drawn(bar, player, chat))[-1]
+        assert short < end < CHAT_LINE.right - 8
+        # The cursor is a whole column, so nothing else was mistaken for it.
+        win = drawn(bar, player, chat)
+        assert win.get_at((end, TOP + CHAT_LINE.centery))[:3] == status_bar.CHAT_TEXT
+
+
+def test_typed_text_shows_only_while_the_line_is_open(bar, player):
+    chat = Chat()
+    assert dark_columns(drawn(bar, player, chat)) == []
+    chat.open = True
+    assert len(dark_columns(drawn(bar, player, chat))) == 1  # only the cursor

@@ -5,6 +5,7 @@ import pygame
 
 from maplefans import assets
 from maplefans.animation import Animator
+from maplefans.chat import Chat
 from maplefans.entities.entity import Direction
 from maplefans.entities.player import STAND, Player
 from maplefans.settings import SCREEN_SIZE
@@ -24,6 +25,8 @@ HP_RED = (222, 44, 52)
 MP_BLUE = (46, 122, 226)
 EXP_GOLD = (236, 196, 40)
 TEXT_OUTLINE = (20, 20, 24)
+CHAT_TEXT = (20, 20, 20)
+CHAT_HINT = (130, 134, 142)
 BUTTON_OUTLINE = (30, 60, 100)
 LEVEL_TITLE = (214, 220, 230)
 LEVEL_ORANGE = (255, 186, 60)
@@ -37,6 +40,8 @@ PORTRAIT = pygame.Rect(MARGIN, 5, 62, 62)
 LEVEL_BOX = pygame.Rect(76, 5, 62, 62)
 CHAT_BUTTON = pygame.Rect(146, 5, 80, 24)
 CHAT_LINE = pygame.Rect(232, 5, WIDTH - MARGIN - 232, 24)
+CHAT_PADDING = 8
+HINT = "Press Enter to chat"
 GAUGE_TRAY = pygame.Rect(146, 33, WIDTH - MARGIN - 146, 34)
 GAUGE_TITLE_WIDTH = 40
 GAUGE_WIDTH = 320
@@ -55,14 +60,16 @@ LEVEL_TEXT_WIDTH = LEVEL_BOX.width - 8
 class StatusBar:
     def __init__(self) -> None:
         self.portrait = Animator(STAND)  # always breathes, whatever the player is doing
+        _background()  # drawn now, so the first frame is not late
 
     def update(self) -> None:
         self.portrait.advance()
 
-    def draw(self, win: pygame.Surface, player: Player) -> None:
+    def draw(self, win: pygame.Surface, player: Player, chat: Chat) -> None:
         bar = win.subsurface((0, TOP, WIDTH, HEIGHT))
         bar.blit(_background(), (0, 0))
         self._draw_portrait(bar, player)
+        _draw_chat_line(bar, chat)
         level = _level_text(player.level)
         bar.blit(level, level.get_rect(center=(LEVEL_BOX.centerx, LEVEL_BOX.y + 39)))
         _draw_gauge(bar, HP_GAUGE, HP_RED, player.hp, player.max_hp, f"[{player.hp}/{player.max_hp}]")
@@ -73,6 +80,15 @@ class StatusBar:
         folder = player.image_folder(Direction.RIGHT, player.face)
         image = assets.load_image(assets.frame_path(folder, STAND, self.portrait.frame))
         bar.blit(image, (PORTRAIT_LEFT, PORTRAIT.bottom - 2 - PORTRAIT_CROP.height), PORTRAIT_CROP)
+
+
+def _draw_chat_line(bar: pygame.Surface, chat: Chat) -> None:
+    """What is being typed, with a cursor after it. When closed, how to open it."""
+    text = _chat_text(chat.text, CHAT_TEXT) if chat.open else _chat_text(HINT, CHAT_HINT)
+    place = text.get_rect(midleft=(CHAT_LINE.x + CHAT_PADDING, CHAT_LINE.centery))
+    bar.blit(text, place)
+    if chat.open:
+        pygame.draw.line(bar, CHAT_TEXT, (place.right + 1, place.top + 1), (place.right + 1, place.bottom - 2))
 
 
 def _draw_gauge(bar: pygame.Surface, box: pygame.Rect, color: Color, value: int, most: int, label: str) -> None:
@@ -123,6 +139,11 @@ def _gauge_fill(color: Color) -> pygame.Surface:
 
 
 @lru_cache(maxsize=16)
+def _chat_text(string: str, color: Color) -> pygame.Surface:
+    return _font(15, bold=False).render(string, True, color)
+
+
+@lru_cache(maxsize=16)
 def _level_text(level: int) -> pygame.Surface:
     for size in LEVEL_TEXT_SIZES:
         text = _text(str(level), size, LEVEL_ORANGE, LEVEL_OUTLINE)
@@ -144,8 +165,8 @@ def _text(string: str, size: int, color: Color, outline: Color) -> pygame.Surfac
 
 
 @lru_cache(maxsize=None)
-def _font(size: int) -> pygame.font.Font:
-    return pygame.font.SysFont("arial", size, bold=True)
+def _font(size: int, bold: bool = True) -> pygame.font.Font:
+    return pygame.font.SysFont("arial", size, bold=bold)
 
 
 def _mix(color: Color, other: Color, part: float) -> Color:
