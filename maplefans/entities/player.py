@@ -197,7 +197,8 @@ class Player(Entity):
             self.attack_ticks -= 1
             if not self.attacking:
                 self.alert_ticks = ALERT_TICKS
-        if actions.attack and not self.attacking and not self.air_attack_used:
+        can_attack = not self.attacking and not self.air_attack_used and self.state is not PlayerState.CLIMB
+        if actions.attack and can_attack:
             self.air_attack_used = self.in_air
             self._start_swing()
 

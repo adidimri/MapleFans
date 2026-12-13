@@ -49,3 +49,14 @@ def test_landing_during_a_swing_stops_the_player_until_it_ends(player, hold):
     landed_at = player.x
     hold(5, right=True)
     assert player.attacking and player.x == landed_at
+
+
+def test_no_attacking_on_a_ladder(player, hold):
+    player.x = SNAIL_HILL.ladders[0].x
+    hold(1, jump=True)
+    hold(30, up=True)
+    assert player.state is PlayerState.CLIMB
+    height = player.y
+    hold(5, up=True, attack=True)
+    assert not player.attacking
+    assert player.y == height - 10
