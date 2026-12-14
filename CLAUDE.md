@@ -52,6 +52,7 @@ Project agents are in `.claude/agents/`:
 - `quests`: quest design, dialog, balancing and progress tracking.
 - `security`: checks all the code for security problems and bugs. It only reports; it never changes files.
 - `architecture`: checks how the project is organized and which file depends on which. It only reports; it never changes files.
+- `technology`: advises which new libraries, tools and techniques to add. It only advises; it never changes files.
 
 ## Architecture
 
