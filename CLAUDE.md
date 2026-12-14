@@ -21,18 +21,45 @@ Run from the project root, in PowerShell.
 - If the user does not give the exact rules of a feature or fix (numbers, times, what happens when), ask before writing the code. Do not choose game rules yourself.
 - If a request looks like a mistake or goes against good practice, do not do it yet. Say what the problem is, suggest a better way, and ask. Then do what the user decides.
 
+## How a task is done
+
+The **manager** is the session in the main folder. Each task has its own **worker**: a new session in its own VS Code window, folder and branch. Every task is a GitHub issue on the [board](https://github.com/users/adidimri/projects/2).
+
+1. **Manager**: talk about the idea with the user. Ask for missing rules. If it changes how something looks, show numbered pictures and use only the chosen one.
+2. **Manager**: show the task's title and text. Add it to the board only after a clear yes (To do). The user may answer "add it and start".
+3. **Manager**: run `git fetch`, then `git worktree add --no-track -b <branch> ..\MapleFans-worktrees\<what> origin/develop`. Write the instructions in `..\MapleFans-worktrees\<what>.md`: the folder and branch, the issue, the user's rules, the chosen picture and how to test. Move the task to In progress.
+4. **Manager**: open the folder with `code -n`. When the user says the window is ready, open `vscode://anthropic.claude-code/open?prompt=...` with a short prompt that names the instructions file. The user presses Enter.
+5. **Worker**: check the folder and the branch, and stop if they are wrong. Write the code and the tests, and commit. Ask the user only if a rule is missing.
+6. **Worker**: run the `review` agent with the instructions file. Fix what it found, commit, and let it check again.
+7. **Worker**: run the `security` agent on this task only. Fix what it found, commit, and let it check again.
+8. **Worker**: show the user a summary: what was built, what the agents found and what was fixed. The user tries the game and asks for changes. Both agents check the new changes.
+9. **User**: says they are happy with it. This is also the yes for the pull request.
+10. **Worker**: when it is this task's turn, merge the latest `develop` into the branch and fix conflicts. Ask the user if two tasks disagree on a rule. If game code changed, do steps 6-8 again, once.
+11. **Worker**: with no conflicts, and the tests and the type check passing, push and open the pull request into `develop` (Waiting for approval).
+12. **User**: reviews and merges, then writes "merged" to the worker.
+13. **Worker**: check that the pull request is merged, close the issue and move the task to Done. "Closes #9" in a pull request does not work here, because the main branch on GitHub is `master`.
+14. **Manager**: when the user closed the worker's window and wrote "clean up", ask once, then delete the folder, the instructions file and the branch, on the computer and on GitHub.
+
+- Only one task at a time is in steps 10-12, so each branch gets the latest `develop` once. The other tasks wait at step 9.
+- Each agent checks at most 3 rounds. If a problem is still open, show the user both opinions and recommend one. Only Must fix, High and Medium problems need another round.
+- If an agent's suggestion changes how the game plays or looks, ask the user first.
+- A change after the pull request is open: move the task back to In progress, change the same branch, and do steps 6-8 and 11 again. After the merge it is a new task.
+- "Stop this task": the worker commits what there is and closes the pull request if there is one. The user chooses whether to keep the branch. The manager cleans up, and moves the task to To do or closes the issue.
+- After a restart, open the task's folder and continue its session from the history. If it is gone, start a new one with the instructions file, `git log` and `git status`.
+- A tiny change, such as one line of text, needs one `review` round and no task on the board.
+
 ## Git rules
 
 - Every new mission starts on a new branch, created from the latest `develop` and named after the mission: `feature/<what>` for a new feature, `fix/<what>` for a bug fix, `chore/<what>` for docs, tools and agents. Example: `feature/player-death`.
 - Never work again on a branch that was already merged. Before starting, run `git fetch` and check; then create a new branch from the updated `develop`.
-- To work on two missions at once, give the second one its own folder with `git worktree`, next to the project: `..\MapleFans-worktrees\<what>`. Run it with the `.venv` of the main folder. If a mission needs code that is not merged yet, tell the user and wait for the merge.
-- A bug in the current mission, found before its branch is merged, is fixed on that same branch. Any other bug gets its own `fix/<what>` branch from `develop` and its own pull request. After the user merges it, merge the updated `develop` into every other open branch.
-- When a branch is merged, offer to delete it on the computer and on GitHub. First check that `develop` has all its commits, then ask. Never delete a branch without a yes. Never delete `v1-13.12.26`, `develop` or `master`.
+- Run a worktree with the `.venv` of the main folder. If a mission needs code that is not merged yet, tell the user and wait for the merge.
+- A bug in the current mission, found before its branch is merged, is fixed on that same branch. Any other bug gets its own `fix/<what>` branch from `develop` and its own pull request. After the user merges it, every other open branch gets it in its step 10.
+- When a branch is merged, offer to delete it on the computer and on GitHub. First check that its pull request is merged and that the last commit of the pull request is also the last commit of the branch (`gh pr view <n> --json state,headRefOid`), then ask. `git branch -d` can refuse a merged branch, because GitHub may join its commits into one. Never delete a branch without a yes. Never delete `v1-13.12.26`, `develop` or `master`.
 - Version numbers are tags, not branches: `v<major>.<minor>.<patch>`, put on `master` after the user merges a finished version. The next one is `v2.0.0`; everything before it is version 1.
 - Each fix gets its own commit with a clear message.
 - **Never push to `develop` or `master`, and never merge into them, locally or on GitHub.** Only the user approves and merges.
 - "Merge to develop" means: push the current branch and open a pull request into `develop`, then stop and give the user the link.
-- Otherwise, do not push or open a pull request unless asked.
+- Otherwise, do not push or open a pull request unless asked. In a task, step 9 is the yes.
 
 ## Current game state
 
@@ -56,6 +83,7 @@ Project agents are in `.claude/agents/`:
 - `animation`: sprites, frames, animation speed and alignment.
 - `ui`: everything drawn on top of the world, such as bars, name tags, dialogs and menus.
 - `quests`: quest design, dialog, balancing and progress tracking.
+- `review`: reviews the code of one task before the user tries it. It only reports; it never changes files.
 - `security`: checks all the code for security problems and bugs. It only reports; it never changes files.
 - `architecture`: checks how the project is organized and which file depends on which. It only reports; it never changes files.
 - `technology`: advises which new libraries, tools and techniques to add. It only advises; it never changes files.
