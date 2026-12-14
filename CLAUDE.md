@@ -23,11 +23,12 @@ Run from the project root, in PowerShell.
 
 ## Git rules
 
+- Tasks are GitHub issues on the [board](https://github.com/users/adidimri/projects/2).
 - Every new mission starts on a new branch, created from the latest `develop` and named after the mission: `feature/<what>` for a new feature, `fix/<what>` for a bug fix, `chore/<what>` for docs, tools and agents. Example: `feature/player-death`.
 - Never work again on a branch that was already merged. Before starting, run `git fetch` and check; then create a new branch from the updated `develop`.
-- To work on two missions at once, give the second one its own folder with `git worktree`, next to the project: `..\MapleFans-worktrees\<what>`. Run it with the `.venv` of the main folder. If a mission needs code that is not merged yet, tell the user and wait for the merge.
-- A bug in the current mission, found before its branch is merged, is fixed on that same branch. Any other bug gets its own `fix/<what>` branch from `develop` and its own pull request. After the user merges it, merge the updated `develop` into every other open branch.
-- When a branch is merged, offer to delete it on the computer and on GitHub. First check that `develop` has all its commits, then ask. Never delete a branch without a yes. Never delete `v1-13.12.26`, `develop` or `master`.
+- Run a worktree with the `.venv` of the main folder. If a mission needs code that is not merged yet, tell the user and wait for the merge.
+- A bug in the current mission, found before its branch is merged, is fixed on that same branch. Any other bug gets its own `fix/<what>` branch from `develop` and its own pull request. After the user merges it, every other open branch gets it when it is its turn to be merged.
+- When a branch is merged, offer to delete it on the computer and on GitHub. First check that its pull request is merged and that the last commit of the pull request is also the last commit of the branch (`gh pr view <n> --json state,headRefOid`), then ask. `git branch -d` can refuse a merged branch, because GitHub may join its commits into one. Never delete a branch without a yes. Never delete `v1-13.12.26`, `develop` or `master`.
 - Version numbers are tags, not branches: `v<major>.<minor>.<patch>`, put on `master` after the user merges a finished version. The next one is `v2.0.0`; everything before it is version 1.
 - Each fix gets its own commit with a clear message.
 - **Never push to `develop` or `master`, and never merge into them, locally or on GitHub.** Only the user approves and merges.
@@ -56,6 +57,7 @@ Project agents are in `.claude/agents/`:
 - `animation`: sprites, frames, animation speed and alignment.
 - `ui`: everything drawn on top of the world, such as bars, name tags, dialogs and menus.
 - `quests`: quest design, dialog, balancing and progress tracking.
+- `review`: reviews the code of one task before the user tries it. It only reports; it never changes files.
 - `security`: checks all the code for security problems and bugs. It only reports; it never changes files.
 - `architecture`: checks how the project is organized and which file depends on which. It only reports; it never changes files.
 - `technology`: advises which new libraries, tools and techniques to add. It only advises; it never changes files.
