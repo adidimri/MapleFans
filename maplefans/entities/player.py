@@ -73,6 +73,8 @@ BLINK_BRIGHTNESS = 50  # percent
 # A monster's hit pushes the player away: 2 pixels in each of 15 frames, 30 in total.
 PUSH_TICKS = FPS // 4
 PUSH_SPEED = 2
+# How long the HP lost in a hit shows above the player. Shorter than SAFE_TICKS, so there is only one at a time.
+DAMAGE_NUMBER_TICKS = FPS
 # After an attack the player stays in a fighting stance for a while.
 ALERT_TICKS = 3 * FPS
 # Every time the player rests this long, on the ground or on a ladder, they get HP back.
@@ -99,6 +101,15 @@ class PlayerState(Enum):
     PRONE = auto()
 
 
+@dataclass
+class DamageNumber:
+    """The damage of one hit. It stays where the hit happened."""
+    damage: int
+    x: float  # the middle of the player
+    y: float  # the top of their head
+    age: int = 0  # frames since the hit
+
+
 class Player(Entity):
     def __init__(self, x: float, platform: Platform, sex: Sex = Sex.MALE, clothes: str = "regular",
                  face: str = "default", rng: random.Random | None = None) -> None:
@@ -119,6 +130,7 @@ class Player(Entity):
         self.safe_ticks = 0
         self.push_ticks = 0  # how much longer a hit pushes the player
         self.push_direction = Direction.RIGHT  # of the latest push, whichever way the player faces
+        self.damage_number: DamageNumber | None = None  # of the latest hit, while it shows
         self.rest_ticks = 0  # how long the player has been resting
         self.platform = platform
         self.ladder: Ladder | None = None
@@ -156,6 +168,7 @@ class Player(Entity):
         self._stay_on_map()
         self.alert_ticks = max(0, self.alert_ticks - 1)
         self.safe_ticks = max(0, self.safe_ticks - 1)
+        self._update_damage_number()
         if self.push_ticks > 0:
             self._get_pushed(game_map)
         elif self.in_air or not self.attacking:
@@ -350,6 +363,7 @@ class Player(Entity):
         """Lose HP and get pushed away, unless the player was hurt a moment ago. On a ladder there is no push."""
         if self.safe_ticks > 0:
             return
+        self.damage_number = DamageNumber(damage, self.x + self.width / 2, self.head_y)
         self.hp -= damage
         self.safe_ticks = SAFE_TICKS
         self.rest_ticks = 0
@@ -358,6 +372,12 @@ class Player(Entity):
         elif push is not None and self.state is not PlayerState.CLIMB:
             self.push_direction = push
             self.push_ticks = PUSH_TICKS
+
+    def _update_damage_number(self) -> None:
+        if self.damage_number is not None:
+            self.damage_number.age += 1
+            if self.damage_number.age == DAMAGE_NUMBER_TICKS:
+                self.damage_number = None
 
     def _recover(self, moved: bool) -> None:
         """Count how long the player rests, and give HP back each time it is long enough."""

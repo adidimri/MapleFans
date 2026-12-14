@@ -40,7 +40,7 @@ Update this section when a feature is added.
 
 - **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting. Male or female, only a difference in looks.
 - **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP and pushes them back.
-- **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, HP bar and name tag on monsters that were hit.
+- **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, the HP lost in a hit above the player, HP bar and name tag on monsters that were hit.
 - **Maps**: one map (`maps/1.jpg`) with platforms and two ladders.
 
 ## Roadmap
@@ -81,6 +81,7 @@ maplefans/
   ui/monster_hud.py     monster HP bar and name tag
   ui/status_bar.py      StatusBar: the bar at the bottom of the screen
   ui/speech_bubble.py   the message above the player
+  ui/damage_number.py   the HP lost in a hit, above the player
   ui/chat_history.py    the sent messages above the text bar, while typing
 tests/
 ```
@@ -112,6 +113,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - That hit also pushes the player 30 pixels away from the monster, 2 pixels in each of 15 frames (0.25 seconds). The player keeps facing the same way. If both have the same center, the push is backwards.
 - During the push the arrow keys and Alt do nothing; after it, control is back. A jump, fall or attack goes on, a new attack can start, and a player lying prone keeps lying.
 - The push can throw the player off a platform, but never past the edges of the map. On a ladder there is no push, and a hit that brings HP to 0 does not push.
+- Every hit, also on a ladder and also the one that brings HP to 0, shows its damage above the player's head. The number floats up 30 pixels and fades out in 1 second. It stays where the hit happened, and always inside the window.
 - At 0 HP the player starts again at the starting point with full HP and MP, and loses EXP: 10% of what the current level needs, rounded, but never below 0 EXP. The level stays.
 - A kill gives `MonsterType.exp` once. Level 1 needs 100 EXP, and each next level 1.1 times the one before, rounded (100, 110, 121, 133, 146). There is no highest level.
 - A level up fills HP and MP and keeps the extra EXP.
