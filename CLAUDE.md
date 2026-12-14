@@ -32,7 +32,7 @@ Run from the project root, in PowerShell.
 
 Update this section when a feature is added.
 
-- **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting.
+- **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting. Male or female, only a difference in looks.
 - **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP.
 - **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, HP bar and name tag on monsters that were hit.
 - **Maps**: one map (`maps/1.jpg`) with platforms and two ladders.
@@ -107,6 +107,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - A level up fills HP and MP and keeps the extra EXP.
 - Every 10 seconds of resting gives 10 HP back, up to full HP. Resting is standing still or hanging still on a ladder. Moving, jumping, attacking, lying prone or getting hit starts the 10 seconds again.
 - The EXP percent is rounded down, so it never shows 100%.
+- The game starts with the male player. A left click on the portrait switches between male and female, at any time, also while typing, attacking or climbing. Only the looks change; the choice is gone when the game closes.
 - The portrait in the status bar always breathes (`STAND`), whatever the player is doing.
 - Enter opens the text bar and sends the message, up to 60 English characters. It shows above the player for 5 seconds; a new message replaces it. An empty message only closes the text bar.
 - While the text bar is open, 5 sent messages show above it, the newest at the bottom. The mouse wheel and Up/Down scroll to all the older ones. They stay after dying and are gone when the game closes.
@@ -123,11 +124,13 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - `Animation.frames` lists image numbers in the order they are shown, such as `(0, 1, 2, 1)`.
 - `Animation.ahead`: for each image, how many pixels it starts ahead of the body, so the body stays in place. Only for drawing.
 - `Animation.below`: for each image, how many pixels it reaches below the feet, such as for a sword that points down. Only for drawing.
+- `FEMALE_AHEAD` and `FEMALE_BELOW` in `player.py` replace `ahead` and `below` for the female player, by action. A new player animation needs numbers there too.
 - `Attack(animation, hit_position, reach)`: `hit_position` counts from 0 in `animation.frames`; `reach` is pixels in front of the body.
 
 ## Assets (`maplethings/`)
 
 - Player: `characters/<left|right>/<sex>/<clothes>/<face>/0/<action>_<n>.png`
+- Player on a ladder: `characters/left/<sex>/regular/ladder/<n>.png`. They are `swingOF_1` without the weapon, and its mirror image.
 - Monster: `monster/<left|right>/<name>/<action>_<n>.png`, with actions `move`, `stand`, `hit1`, `die1`
 - Speech bubble: `skills/character talk/`, with corners `nw ne sw se`, edges `n e s w`, center `c` and `arrow`
 - Map: `maps/<n>.jpg`, except 2 and 35, which are `.png`.
@@ -136,6 +139,4 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 
 ## Known issues
 
-Remove each one once it is fixed.
-
-- There are no female ladder images; the male ones are always used.
+Remove each one once it is fixed. None for now.

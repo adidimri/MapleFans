@@ -7,7 +7,7 @@ Explore a map, climb ladders, jump between platforms and fight snails.
 
 ## Features
 
-- **Player**: 50 HP and 50 MP; walk, jump, climb ladders, lie prone and attack, all animated
+- **Player**: 50 HP and 50 MP; walk, jump, climb ladders, lie prone and attack, all animated; play as male or female
 - **Combat**: every swing deals a random 4-6 damage, on the ground or once per jump
 - **Levels**: kills give EXP, and a level up fills HP and MP; dying costs some EXP
 - **Recovery**: standing still, also on a ladder, gives 10 HP back every 10 seconds
@@ -44,6 +44,7 @@ py -m venv .venv
 | Ctrl | Attack |
 | Enter | Open the text bar; press again to send the message |
 | Mouse wheel, or Up / Down (while typing) | Scroll through the messages you sent |
+| Left click on the portrait | Switch between male and female |
 | Esc | Close the text bar without sending, or quit the game when it is closed |
 
 While you are typing, the other keys do not move the character. The game goes on, so watch out for monsters.

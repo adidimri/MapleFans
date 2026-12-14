@@ -9,7 +9,7 @@ from maplefans.entities.player import Player
 from maplefans.ui.chat_history import draw_chat_history
 from maplefans.ui.monster_hud import draw_monster_hud
 from maplefans.ui.speech_bubble import draw_speech_bubble
-from maplefans.ui.status_bar import StatusBar
+from maplefans.ui.status_bar import StatusBar, on_portrait
 from maplefans.world.combat import attack_monsters, hurt_player
 from maplefans.world.game_map import GameMap
 
@@ -38,7 +38,7 @@ class Game:
         pygame.quit()
 
     def handle_events(self, events: list[pygame.event.Event]) -> bool:
-        """Pass the pressed keys and the mouse wheel to the text bar. Returns False when the game should end."""
+        """Pass the keys and the mouse to the text bar and the portrait. Returns False when the game should end."""
         for event in events:
             if event.type == pygame.QUIT:
                 return False
@@ -50,6 +50,9 @@ class Game:
                 self.chat.release(event.key)
             elif event.type == pygame.MOUSEWHEEL:
                 self.chat.scroll(event.y)
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                if event.button == pygame.BUTTON_LEFT and on_portrait(event.pos):
+                    self.player.switch_sex()
         return True
 
     def update(self, actions: Actions) -> None:
