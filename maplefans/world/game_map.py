@@ -38,7 +38,8 @@ class GameMap:
             self.spawn_monster()
         self.ticks += 1
 
-    def update_monsters(self, player_x: float) -> None:
+    def update_monsters(self, player_x: float | None) -> None:
+        """Move the monsters. `player_x` is None while the player is dead."""
         for monster in self.monsters:
             monster.update(player_x)
 

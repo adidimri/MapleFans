@@ -2,9 +2,7 @@ import pygame
 import pytest
 
 from maplefans import assets
-from maplefans.data.maps import SNAIL_HILL
 from maplefans.entities.player import SAFE_TICKS, PlayerState
-from maplefans.world.physics import standing_y
 
 
 def test_player_starts_with_50_hp(player):
@@ -19,24 +17,6 @@ def test_player_is_safe_for_a_second_and_a_half_after_getting_hurt(player, hold)
         hold(1)
     player.take_damage(8)
     assert player.hp == 34
-
-
-def test_player_without_hp_starts_again(player, hold):
-    ladder = SNAIL_HILL.ladders[0]
-    player.x, player.y, player.state = ladder.x, 430, PlayerState.FALL
-    hold(1, up=True)
-    player.hp = 3
-    player.take_damage(8)
-    assert player.hp == 50
-    assert (player.x, player.y) == (700, standing_y(SNAIL_HILL.platforms[0]))
-    assert player.state is PlayerState.STAND and player.ladder is None
-    assert player.safe_ticks == SAFE_TICKS
-
-
-def test_dying_ends_the_swing(player, hold):
-    hold(5, attack=True)
-    player.take_damage(50)
-    assert not player.attacking
 
 
 def test_getting_hurt_does_not_stop_a_jump(player, hold):

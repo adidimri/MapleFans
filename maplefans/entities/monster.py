@@ -84,12 +84,13 @@ class Monster(Entity):
         self.chase_ticks = CHASE_TICKS
         self.animator.play(self.kind.hurt)
 
-    def update(self, player_x: float) -> None:
+    def update(self, player_x: float | None) -> None:
+        """Count one frame. Without a living player (`None`) the monster forgets the chase."""
         self.age = min(APPEAR_TICKS, self.age + 1)
-        self.chase_ticks = max(0, self.chase_ticks - 1)
+        self.chase_ticks = 0 if player_x is None else max(0, self.chase_ticks - 1)
         if self.state is MonsterState.HURT:
             self._recover()
-        elif self.state is MonsterState.CHASE and self.chase_ticks > 0:
+        elif self.state is MonsterState.CHASE and self.chase_ticks > 0 and player_x is not None:
             self._chase(player_x)
         elif self.alive:
             self._wander()
