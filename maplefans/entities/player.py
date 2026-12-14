@@ -70,6 +70,9 @@ HURT_FACE_TICKS = FPS * 3 // 4
 HURT_FACE = "hit"
 BLINK_TICKS = 5  # how long each shaded and each normal part of the blinking lasts
 BLINK_BRIGHTNESS = 50  # percent
+# A monster's hit pushes the player away: 2 pixels in each of 15 frames, 30 in total.
+PUSH_TICKS = FPS // 4
+PUSH_SPEED = 2
 # After an attack the player stays in a fighting stance for a while.
 ALERT_TICKS = 3 * FPS
 # Every time the player rests this long, on the ground or on a ladder, they get HP back.
@@ -114,6 +117,8 @@ class Player(Entity):
         self.level = 1
         self.exp = 0  # since the last level up
         self.safe_ticks = 0
+        self.push_ticks = 0  # how much longer a hit pushes the player
+        self.push_direction = Direction.RIGHT  # of the latest push, whichever way the player faces
         self.rest_ticks = 0  # how long the player has been resting
         self.platform = platform
         self.ladder: Ladder | None = None
@@ -148,10 +153,12 @@ class Player(Entity):
 
     def update(self, actions: Actions, game_map: GameMap) -> None:
         before = (self.x, self.y)
-        self.x = min(max(self.x, MAP_LEFT_EDGE), MAP_RIGHT_EDGE)
+        self._stay_on_map()
         self.alert_ticks = max(0, self.alert_ticks - 1)
         self.safe_ticks = max(0, self.safe_ticks - 1)
-        if self.in_air or not self.attacking:
+        if self.push_ticks > 0:
+            self._get_pushed(game_map)
+        elif self.in_air or not self.attacking:
             self._move(actions, game_map)
         self._update_attack(actions)
         self._recover(moved=(self.x, self.y) != before)
@@ -159,6 +166,22 @@ class Player(Entity):
         self.jump_held = actions.jump
 
     # Movement
+
+    def _stay_on_map(self) -> None:
+        self.x = min(max(self.x, MAP_LEFT_EDGE), MAP_RIGHT_EDGE)
+
+    def _get_pushed(self, game_map: GameMap) -> None:
+        """Slide away from the monster for one frame. The keys do not move the player meanwhile."""
+        self.push_ticks -= 1
+        self.x += PUSH_SPEED * self.push_direction.sign
+        self._stay_on_map()
+        if self.in_air:
+            self._fly(Actions(), game_map)
+        elif not physics.is_over(self.platform, self.x, self.width):
+            self.momentum = self.push_direction
+            self.state = PlayerState.FALL
+        elif self.state is PlayerState.WALK:
+            self.state = PlayerState.STAND
 
     def _move(self, actions: Actions, game_map: GameMap) -> None:
         if self.state is PlayerState.PRONE and not actions.down:
@@ -323,8 +346,8 @@ class Player(Entity):
 
     # Life
 
-    def take_damage(self, damage: int) -> None:
-        """Lose HP, unless the player was hurt a moment ago."""
+    def take_damage(self, damage: int, push: Direction | None = None) -> None:
+        """Lose HP and get pushed away, unless the player was hurt a moment ago. On a ladder there is no push."""
         if self.safe_ticks > 0:
             return
         self.hp -= damage
@@ -332,6 +355,9 @@ class Player(Entity):
         self.rest_ticks = 0
         if self.hp <= 0:
             self._start_again()
+        elif push is not None and self.state is not PlayerState.CLIMB:
+            self.push_direction = push
+            self.push_ticks = PUSH_TICKS
 
     def _recover(self, moved: bool) -> None:
         """Count how long the player rests, and give HP back each time it is long enough."""
@@ -349,6 +375,7 @@ class Player(Entity):
         self._restore()
         self.x, platform = self.start
         self.ladder = None
+        self.push_ticks = 0
         self.attack_ticks = 0
         self.alert_ticks = 0
         self._land(platform)
