@@ -23,7 +23,8 @@ Run from the project root, in PowerShell.
 
 ## Git rules
 
-- Each piece of work gets its own branch from the latest `develop`: `feature/<what>` for a new feature, `fix/<what>` for a bug fix, `chore/<what>` for docs, tools and agents. Example: `feature/player-death`.
+- Every new mission starts on a new branch, created from the latest `develop` and named after the mission: `feature/<what>` for a new feature, `fix/<what>` for a bug fix, `chore/<what>` for docs, tools and agents. Example: `feature/player-death`.
+- Never work again on a branch that was already merged. Before starting, run `git fetch` and check; then create a new branch from the updated `develop`.
 - Version numbers are tags, not branches: `v<major>.<minor>.<patch>`, put on `master` after the user merges a finished version. The next one is `v2.0.0`; everything before it is version 1.
 - Each fix gets its own commit with a clear message.
 - **Never push to `develop` or `master`, and never merge into them, locally or on GitHub.** Only the user approves and merges.
