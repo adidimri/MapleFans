@@ -19,13 +19,15 @@ Run from the project root, in PowerShell.
 ## Asking the user
 
 - If the user does not give the exact rules of a feature or fix (numbers, times, what happens when), ask before writing the code. Do not choose game rules yourself.
+- If a request looks like a mistake or goes against good practice, do not do it yet. Say what the problem is, suggest a better way, and ask. Then do what the user decides.
 
 ## Git rules
 
-- Work on branch `v4-13-12-26`, created from `develop`. Each version gets its own branch from `develop`.
+- Each piece of work gets its own branch from the latest `develop`: `feature/<what>` for a new feature, `fix/<what>` for a bug fix, `chore/<what>` for docs, tools and agents. Example: `feature/player-death`.
+- Version numbers are tags, not branches: `v<major>.<minor>.<patch>`, put on `master` after the user merges a finished version. The next one is `v2.0.0`; everything before it is version 1.
 - Each fix gets its own commit with a clear message.
 - **Never push to `develop` or `master`, and never merge into them, locally or on GitHub.** Only the user approves and merges.
-- "Merge to develop" means: push the version branch and open a pull request into `develop`, then stop and give the user the link.
+- "Merge to develop" means: push the current branch and open a pull request into `develop`, then stop and give the user the link.
 - Otherwise, do not push or open a pull request unless asked.
 
 ## Current game state
