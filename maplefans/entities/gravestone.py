@@ -37,7 +37,7 @@ IMAGES = (
     StoneImage((5, 105, 40, 43), (25, 148)),  # standing, without dust
 )
 # The numbers are positions in IMAGES.
-SPIN = Animation("spin", tuple(range(12)), 3)
+SPIN = Animation("spin", tuple(range(12)), 5)
 LAND = Animation("land", tuple(range(12, 19)), 5, loop_from=6)  # the dust is gone after half a second
 
 WIDTH, HEIGHT = 40, 43
