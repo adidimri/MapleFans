@@ -110,8 +110,9 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - Jumping and falling use one constant `GRAVITY`, in pixels and seconds. The player lands when the feet reach a platform from above.
 - On a ladder, a new press of Alt with left or right jumps off to that side. That ladder cannot be grabbed again until landing.
 - A living, fully visible monster that touches the player's body costs a random value from `MonsterType.damage`. The player is then safe for 1.5 seconds and blinks between normal and half brightness; the `hit` face shows for the first 0.75 seconds.
-- That hit also pushes the player 30 pixels away from the monster, 2 pixels in each of 15 frames (0.25 seconds). The player keeps facing the same way. If both have the same center, the push is backwards.
-- During the push the arrow keys and Alt do nothing; after it, control is back. A jump, fall or attack goes on, a new attack can start, and a player lying prone keeps lying.
+- That hit also pushes the player 30 pixels away from the monster in 0.45 seconds: a hop 15 pixels high that moves 20 pixels in 0.25 seconds, then a slide of 10 pixels in 0.2 seconds that slows down to a stop. The hop shows the jump image. The player keeps facing the same way. If both have the same center, the push is backwards.
+- Only a player standing or walking hops. A player in the air or lying prone moves the same 30 pixels without the hop: a jump or fall goes on, and a prone player keeps lying.
+- During the push the arrow keys and Alt do nothing, and it does not count as resting; after it, control is back. An attack goes on, and a new attack can start, also during the hop.
 - The push can throw the player off a platform, but never past the edges of the map. On a ladder there is no push, and a hit that brings HP to 0 does not push.
 - Every hit, also on a ladder and also the one that brings HP to 0, shows its damage above the player's head. The number floats up 30 pixels and fades out in 1 second. It stays where the hit happened, and always inside the window.
 - At 0 HP the player starts again at the starting point with full HP and MP, and loses EXP: 10% of what the current level needs, rounded, but never below 0 EXP. The level stays.

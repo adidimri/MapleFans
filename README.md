@@ -12,7 +12,7 @@ Explore a map, climb ladders, jump between platforms and fight snails.
 - **Levels**: kills give EXP, and a level up fills HP and MP; dying costs some EXP
 - **Recovery**: standing still, also on a ladder, gives 10 HP back every 10 seconds
 - **Text bar**: type a message and it shows in a speech bubble above the character; while you type, you can scroll through all your messages
-- **Monsters**: three types that walk around, hurt you and push you back when they touch you (the HP you lost floats above you), chase you after being hit, and respawn
+- **Monsters**: three types that walk around, hurt you and knock you back with a small hop and slide when they touch you (the HP you lost floats above you), chase you after being hit, and respawn
 - **Map**: one map with platforms at different heights and two ladders
 
 | Monster | HP | Damage | EXP |

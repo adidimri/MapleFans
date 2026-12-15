@@ -17,6 +17,8 @@ LEFT, RIGHT = Direction.LEFT, Direction.RIGHT
 LADDER = SNAIL_HILL.ladders[0]
 GROUND = SNAIL_HILL.platforms[0]
 LEDGE = SNAIL_HILL.platforms[1]  # 254 to 325, the ground is below it
+PUSH = 27  # frames: a hop of 15, then a slide of 12
+HOP = 15
 ALL_KEYS = [{"left": True}, {"right": True}, {"jump": True}, {"up": True}, {"down": True}]
 
 
@@ -42,65 +44,96 @@ def stand_on(player: Player, platform: Platform, x: float) -> None:
 
 @pytest.mark.parametrize("push", Direction)
 @pytest.mark.parametrize("facing", Direction)
-def test_push_is_30_pixels_in_15_frames_away_from_the_monster(player, hold, push, facing):
+def test_push_hops_20_pixels_away_from_the_monster_then_slides_10(player, hold, push, facing):
     player.direction = facing
     hit(player, push)
     assert player.x == 700
-    for frame in range(1, 16):
+    for frame in range(1, PUSH + 1):
         hold(1)
-        assert player.x == 700 + 2 * frame * push.sign
         assert player.direction is facing
+        if frame < HOP:
+            assert player.state is PlayerState.JUMP and player.y < standing_y(GROUND)
+        else:
+            assert (player.state, player.y) == (PlayerState.STAND, standing_y(GROUND))
+        if frame == HOP:
+            assert player.x == 700 + 20 * push.sign
+    assert player.x == 700 + 30 * push.sign
     hold(20)
     assert player.x == 700 + 30 * push.sign
-    assert (player.state, player.y) == (PlayerState.STAND, standing_y(GROUND))
+
+
+def test_hop_is_15_pixels_high(player, hold):
+    hit(player, LEFT)
+    heights = []
+    for _ in range(HOP):
+        hold(1)
+        heights.append(standing_y(GROUND) - player.y)
+    assert max(heights) == 15 and heights[-1] == 0
+
+
+def test_slide_slows_down_to_a_stop(player, hold):
+    hit(player, LEFT)
+    hold(HOP)
+    steps = []
+    for _ in range(PUSH - HOP):
+        x = player.x
+        hold(1)
+        steps.append(x - player.x)
+    half = len(steps) // 2
+    assert sum(steps) == 10 and sum(steps[:half]) > sum(steps[half:]) and steps[-1] == 0
 
 
 @pytest.mark.parametrize("facing", Direction)
 def test_monster_with_the_same_center_pushes_backwards(player, hold, facing):
     player.direction = facing
     hurt_player(player, [monster_beside(player, RIGHT, distance=0)])
-    hold(15)
+    hold(PUSH)
     assert player.x == 700 - 30 * facing.sign
     assert player.direction is facing
 
 
 def test_the_strongest_monster_decides_the_direction(player, hold):
     hurt_player(player, [monster_beside(player, LEFT), monster_beside(player, RIGHT, RED_SNAIL)])
-    hold(15)
+    hold(PUSH)
     assert player.x == 670
 
 
 @pytest.mark.parametrize("keys", ALL_KEYS)
 def test_keys_do_not_move_the_player_during_the_push(player, hold, keys):
     hit(player, LEFT)
-    for frame in range(1, 16):
+    x = player.x
+    for _ in range(PUSH):
         hold(1, **keys)
-        assert (player.x, player.y) == (700 - 2 * frame, standing_y(GROUND))
-        assert player.state is PlayerState.STAND and player.direction is RIGHT
+        assert player.x <= x and player.y <= standing_y(GROUND)
+        assert player.state in (PlayerState.JUMP, PlayerState.STAND) and player.direction is RIGHT
+        x = player.x
+    assert (player.x, player.y) == (670, standing_y(GROUND))
 
 
 def test_control_comes_back_right_after_the_push(player, hold):
     hit(player, LEFT)
-    hold(16, right=True)
+    hold(PUSH + 1, right=True)
     assert player.x == 672 and player.state is PlayerState.WALK
     player.x, player.safe_ticks = 700, 0
     hit(player, LEFT)
-    hold(16, jump=True)
+    hold(PUSH + 1, jump=True)
     assert player.state is PlayerState.JUMP and player.y < standing_y(GROUND)
 
 
-def test_walking_stops_during_the_push(player, hold):
+def test_walking_turns_into_the_hop(player, hold):
     hold(5, right=True)
     hit(player, LEFT)
     hold(1, right=True)
-    assert player.state is PlayerState.STAND and player.x == 708
+    assert player.state is PlayerState.JUMP and player.x == 709
 
 
-def test_lying_player_slides_and_keeps_lying(player, hold):
+def test_lying_player_slides_without_a_hop_and_keeps_lying(player, hold):
     hold(5, down=True)
     hit(player, LEFT)
-    hold(15, down=True, jump=True)
-    assert player.state is PlayerState.PRONE and player.x == 670
+    for _ in range(PUSH):
+        hold(1, down=True, jump=True)
+        assert player.state is PlayerState.PRONE and player.y == standing_y(GROUND)
+    assert player.x == 670
     hold(1)
     assert player.state is PlayerState.STAND
 
@@ -122,7 +155,16 @@ def test_attack_goes_on_during_the_push_and_still_hits(player, game_map):
 def test_new_attack_can_start_during_the_push(player, hold):
     hit(player, LEFT)
     hold(5, attack=True)
-    assert player.attacking and player.x == 690
+    assert player.attacking and player.x == 693
+
+
+def test_attack_in_the_hop_allows_attacks_after_landing(player, hold):
+    hit(player, LEFT)
+    hold(3, attack=True)
+    hold(60)
+    assert not player.attacking and player.state is PlayerState.STAND
+    hold(1, attack=True)
+    assert player.attacking
 
 
 @pytest.mark.parametrize("push, start, end", [(LEFT, 215, 185), (RIGHT, 315, 345)])
@@ -131,7 +173,7 @@ def test_push_off_an_edge_falls_to_the_platform_below(player, hold, push, start,
     stand_on(player, LEDGE, start)
     hold(1, **keys)
     hit(player, push)
-    hold(15)
+    hold(PUSH)
     assert player.in_air and player.x == end
     assert standing_y(LEDGE) < player.y < standing_y(GROUND)
     hold(60)
@@ -151,7 +193,7 @@ def test_falling_off_an_edge_can_be_steered_after_the_push(player, hold):
     top = SNAIL_HILL.platforms[8]
     stand_on(player, top, top.left - player.width + 2)
     hit(player, LEFT)
-    hold(15)
+    hold(PUSH)
     x = player.x
     hold(1, left=True)
     assert player.in_air and player.x == x - 2
@@ -163,7 +205,7 @@ def test_push_stops_at_the_edge_of_the_map(player, hold, edge, push, keys):
     player.x = edge - 11 * push.sign
     hold(1, **keys)
     hit(player, push)
-    for _ in range(15):
+    for _ in range(PUSH):
         hold(1)
         assert MAP_LEFT_EDGE <= player.x <= MAP_RIGHT_EDGE
     assert player.x == edge
@@ -182,9 +224,9 @@ def test_jump_goes_on_during_the_push(player, hold, frames, push):
         for _ in range(60):
             hold(1, right=hurt)  # the key does not steer a jump from standing
             heights.append(player.y)
-            if hurt and len(heights) == 10:
+            if hurt and len(heights) == HOP:
                 assert player.x == 700 + 20 * push.sign
-            if hurt and len(heights) == 15:
+            if hurt and len(heights) == PUSH:
                 assert player.x == 700 + 30 * push.sign
         return heights
 
@@ -196,7 +238,7 @@ def test_running_jump_is_steered_again_after_the_push(player, hold):
     hold(1, right=True, jump=True)
     x = player.x
     hit(player, LEFT)
-    hold(15, right=True)
+    hold(PUSH, right=True)
     assert player.in_air and player.x == x - 30
     hold(1, right=True)
     assert player.x == x - 28
@@ -207,7 +249,7 @@ def test_no_ladder_is_grabbed_during_the_push(player, hold):
     player.y, player.state = 400, PlayerState.FALL
     hit(player, LEFT)
     hold(5, up=True)
-    assert player.state is PlayerState.FALL and player.x == LADDER.x - 10
+    assert player.state is PlayerState.FALL and player.x == LADDER.x - 7
 
 
 @pytest.mark.parametrize("push", Direction)
@@ -243,16 +285,16 @@ def test_dying_during_a_push_ends_it(player, hold):
 
 def test_safe_player_is_not_pushed(player, hold):
     hit(player, LEFT)
-    hold(15)
+    hold(PUSH)
     hurt_player(player, [monster_beside(player, RIGHT)])
-    hold(SAFE_TICKS - 16)
+    hold(SAFE_TICKS - PUSH - 1)
     assert player.x == 670 and player.hp >= 47
 
 
 def test_resting_starts_again_when_the_push_ends(player, hold):
     hold(RECOVER_TICKS - 1)
     player.take_damage(20, LEFT)
-    hold(15 + RECOVER_TICKS - 1)
+    hold(PUSH + RECOVER_TICKS - 1)
     assert player.hp == 30
     hold(1)
     assert player.hp == 40
