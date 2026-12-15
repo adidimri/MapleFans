@@ -9,9 +9,11 @@ from maplefans.entities.player import Player
 from maplefans.settings import FPS
 
 WINDOW_DELAY_TICKS = FPS // 2  # from the landing of the gravestone until the window opens
-# How far the lying player reaches out of their box, with a small gap before the gravestone.
-LYING_AHEAD = 12
-LYING_BEHIND = 22
+# How far the lying player's picture reaches out of their box: the head in front, the feet behind.
+# Measured on the male, who reaches further than the female on both sides.
+LYING_HEAD = 7
+LYING_FEET = 17
+GAP = 5  # between the lying player and the gravestone
 
 
 class DeathScene:
@@ -31,17 +33,17 @@ class DeathScene:
 
 
 def gravestone_x(player: Player) -> float:
-    """Next to the lying player: in front of them, or behind them if only that side has room.
+    """Just past the lying player's feet, or past their head if only that side has room.
 
     On a platform that is too small for both, it stands at the end, behind the player's picture.
     """
     right_side = player.x + player.width
     if player.direction is Direction.RIGHT:
-        front, back = right_side + LYING_AHEAD, player.x - LYING_BEHIND - gravestone.WIDTH
+        feet, head = player.x - LYING_FEET - GAP - gravestone.WIDTH, right_side + LYING_HEAD + GAP
     else:
-        front, back = player.x - LYING_AHEAD - gravestone.WIDTH, right_side + LYING_BEHIND
+        feet, head = right_side + LYING_FEET + GAP, player.x - LYING_HEAD - GAP - gravestone.WIDTH
 
     def on_platform(x: float) -> float:
         return min(max(x, player.platform.left), player.platform.right - gravestone.WIDTH)
 
-    return on_platform(min(front, back, key=lambda x: abs(on_platform(x) - x)))
+    return on_platform(min(feet, head, key=lambda x: abs(on_platform(x) - x)))

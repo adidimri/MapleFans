@@ -41,12 +41,13 @@ SPIN = Animation("spin", tuple(range(12)), 3)
 LAND = Animation("land", tuple(range(12, 19)), 5, loop_from=6)  # the dust is gone after half a second
 
 WIDTH, HEIGHT = 40, 43
+FALL_HEIGHT = 150  # pixels from where its base starts to where it lands
 
 
 class Gravestone(Entity):
     def __init__(self, x: float, ground: float) -> None:
-        """It starts just above the window. `ground` is where its base lands."""
-        super().__init__(x, -HEIGHT, WIDTH, HEIGHT, SPIN)
+        """It starts FALL_HEIGHT above `ground`, which is where its base lands."""
+        super().__init__(x, ground - FALL_HEIGHT - HEIGHT, WIDTH, HEIGHT, SPIN)
         self.landing_y = ground - HEIGHT
         self.fall_speed: float = 0  # pixels per second
 

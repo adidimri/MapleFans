@@ -9,12 +9,12 @@ from maplefans.data.maps import SNAIL_HILL
 from maplefans.data.monsters import RED_SNAIL, SNAIL
 from maplefans.entities import gravestone
 from maplefans.entities.entity import Direction
-from maplefans.entities.gravestone import LAND, SPIN, Gravestone
+from maplefans.entities.gravestone import FALL_HEIGHT, LAND, SPIN, Gravestone
 from maplefans.entities.monster import APPEAR_TICKS, Monster, MonsterState
 from maplefans.entities.player import JUMP, PRONE, Player, PlayerState, Sex
 from maplefans.settings import MAP_LEFT_EDGE, MAP_RIGHT_EDGE, SCREEN_SIZE
 from maplefans.world.combat import attack_monsters, hurt_player
-from maplefans.world.death_scene import DeathScene
+from maplefans.world.death_scene import GAP, LYING_FEET, LYING_HEAD, DeathScene
 from maplefans.world.physics import is_over, standing_y
 
 GROUND = SNAIL_HILL.platforms[0]
@@ -205,7 +205,7 @@ def test_monster_hit_just_before_the_death_does_not_chase_after_its_hurt_image(g
 
 def test_gravestone_falls_spinning_and_lands_once():
     stone = Gravestone(500, 612)
-    assert stone.y + stone.height == 0  # just above the window
+    assert stone.y + stone.height == 612 - FALL_HEIGHT
     heights, frames = [stone.y], []
     while not stone.landed:
         assert stone.animator.animation == SPIN
@@ -213,7 +213,7 @@ def test_gravestone_falls_spinning_and_lands_once():
         stone.update()
         heights.append(stone.y)
     assert heights == sorted(heights) and stone.x == 500
-    assert set(frames) == set(range(12))
+    assert frames == sorted(frames) and frames[0] == 0 and len(set(frames)) > 1  # spins in order
     assert stone.y + stone.height == 612
     frames = []
     for _ in range(100):
@@ -230,13 +230,29 @@ def stone_next_to(player, platform) -> Gravestone:
 
 
 @pytest.mark.parametrize("direction", Direction)
-def test_gravestone_lands_in_front_of_the_player(player, direction):
+def test_gravestone_lands_just_past_the_players_feet(player, direction):
     player.direction = direction
     stone = stone_next_to(player, GROUND)
-    if direction is Direction.RIGHT:
-        assert player.x + player.width < stone.x < player.x + player.width + 30
+    gap = LYING_FEET + GAP
+    if direction is Direction.RIGHT:  # the feet point left
+        assert stone.x + stone.width == player.x - gap
     else:
-        assert player.x - 30 < stone.x + stone.width < player.x
+        assert stone.x == player.x + player.width + gap
+
+
+@pytest.mark.parametrize("direction", Direction)
+def test_gravestone_lands_past_the_head_if_the_feet_have_no_room(player, direction):
+    player.direction = direction
+    if direction is Direction.RIGHT:
+        player.x = GROUND.left
+    else:
+        player.x = GROUND.right - player.width
+    stone = stone_next_to(player, GROUND)
+    gap = LYING_HEAD + GAP
+    if direction is Direction.RIGHT:
+        assert stone.x == player.x + player.width + gap
+    else:
+        assert stone.x + stone.width == player.x - gap
 
 
 @pytest.mark.parametrize("direction", Direction)
