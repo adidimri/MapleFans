@@ -2,10 +2,14 @@ import pygame
 import pytest
 
 from maplefans import assets
+from maplefans.controls import Actions
+from maplefans.data.maps import ClimbKind, Ladder, MapData, Platform
 from maplefans.entities.entity import Direction
 from maplefans.entities.player import (
-    ALERT, ATTACKS, CLIMB, FEMALE_AHEAD, FEMALE_BELOW, JUMP, PRONE, STAND, WALK, PlayerState, Sex,
+    ALERT, ATTACKS, CLIMB_IMAGE_BOTTOM, CLIMB_IMAGE_CENTER, CLIMBS, FEMALE_AHEAD, FEMALE_BELOW, HURT_FACE, JUMP,
+    PRONE, STAND, WALK, PlayerState, Sex,
 )
+from maplefans.world.game_map import GameMap
 
 MAX_LEAN = 8
 # A part of the head that nothing ever covers, in the first standing image facing left.
@@ -114,11 +118,35 @@ def test_switching_keeps_the_feet_on_the_ground(player, direction):
     assert shoes_bottom(player) == before
 
 
-def test_climbing_shows_the_ladder_images_of_the_player(player):
-    player.state = PlayerState.CLIMB
-    player.animator.restart(CLIMB)
-    assert player.image_path() == f"characters/left/{player.sex.value}/regular/ladder/1.png"
-    assert drawn(player).get_bounding_rect().height > 70
+@pytest.mark.parametrize("kind", ClimbKind)
+def test_climbing_shows_the_images_of_the_ladder_or_rope(player, kind):
+    ground = Platform(0, 1250, 608, 0)
+    game_map = GameMap(MapData("", (ground,), (Ladder(int(player.x), 300, int(player.y), kind),), (), 0))
+    folder = f"characters/{player.direction.value}/{player.sex.value}/regular/default/0"
+    player.update(Actions(up=True), game_map)
+    assert player.state is PlayerState.CLIMB
+    assert player.image_path() == f"{folder}/{kind.value}_0.png"
+    for _ in range(CLIMBS[kind].ticks):
+        player.update(Actions(up=True), game_map)
+    assert player.image_path() == f"{folder}/{kind.value}_1.png"
+    for _ in range(3 * CLIMBS[kind].ticks):
+        player.update(Actions(), game_map)
+    assert player.image_path() == f"{folder}/{kind.value}_1.png"  # hanging still keeps the image
+
+
+@pytest.mark.parametrize("direction", Direction)
+@pytest.mark.parametrize("animation", CLIMBS.values(), ids=lambda animation: animation.action)
+def test_climbing_images_hang_on_the_rope(player, animation, direction):
+    player.direction, player.state = direction, PlayerState.CLIMB
+    player.animator.restart(animation)
+    for _ in animation.frames:
+        for face in (player.face, HURT_FACE):
+            assert (assets.ASSETS / player.image_folder(direction, player.sex, face)
+                    / f"{animation.action}_{player.animator.frame}.png").exists()
+        body = drawn(player).get_bounding_rect()
+        assert abs((body.left + body.right - 1) / 2 - (player.x + CLIMB_IMAGE_CENTER)) <= 2
+        assert player.y + CLIMB_IMAGE_BOTTOM - 3 <= body.bottom <= player.y + CLIMB_IMAGE_BOTTOM
+        player.animator.tick += animation.ticks
 
 
 def test_female_offsets_have_one_number_per_image():

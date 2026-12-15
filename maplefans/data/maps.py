@@ -1,5 +1,6 @@
 """All maps. Positions are in pixels on the map image."""
 from dataclasses import dataclass
+from enum import Enum
 
 from maplefans.data.monsters import BLUE_SNAIL, RED_SNAIL, SNAIL, MonsterType
 
@@ -12,12 +13,20 @@ class Platform:
     spawn_slots: int  # how many living monsters fit on it
 
 
+class ClimbKind(Enum):
+    """What a `Ladder` looks like. The values are the start of the player's climbing image names."""
+    LADDER = "ladder"
+    ROPE = "rope"
+
+
 @dataclass(frozen=True)
 class Ladder:
-    """`top` and `bottom` are compared with the top of the player, not the feet."""
+    """Something to climb: a ladder or a rope.
+    `top` and `bottom` are compared with the top of the player, not the feet."""
     x: int
     top: int
     bottom: int
+    kind: ClimbKind = ClimbKind.LADDER
 
 
 @dataclass(frozen=True)
@@ -48,7 +57,7 @@ SNAIL_HILL = MapData(
         Platform(356, 1250, 128, 3),
         Platform(400, 491, 56, 0),
     ),
-    ladders=(Ladder(597, 300, 502), Ladder(970, 63, 262)),
+    ladders=(Ladder(597, 300, 502, ClimbKind.ROPE), Ladder(970, 63, 262, ClimbKind.ROPE)),
     monsters=(SNAIL, BLUE_SNAIL, RED_SNAIL),
     monster_count=10,
 )

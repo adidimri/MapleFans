@@ -10,10 +10,10 @@ from maplefans import assets
 from maplefans.animation import Animation
 from maplefans.controls import Actions
 from maplefans.data.levels import exp_lost_by_dying, exp_needed
-from maplefans.data.maps import Ladder, Platform
+from maplefans.data.maps import ClimbKind, Ladder, Platform
 from maplefans.entities.entity import Direction, Entity
 from maplefans.settings import (
-    FPS, JUMP_SPEED, LADDER_JUMP_SPEED, LADDER_TOP_REACH, MAP_LEFT_EDGE, MAP_RIGHT_EDGE,
+    CLIMB_SPEED, FPS, JUMP_SPEED, LADDER_JUMP_SPEED, LADDER_TOP_REACH, MAP_LEFT_EDGE, MAP_RIGHT_EDGE,
 )
 from maplefans.world import physics
 from maplefans.world.game_map import GameMap
@@ -33,7 +33,18 @@ STAND = Animation("stand1", (0, 1, 2, 1), 30)
 JUMP = Animation("jump", (0,), 1)
 PRONE = Animation("prone", (0, 1), 30, ahead=(3, 3))
 ALERT = Animation("alert", (0, 1, 2, 3), 20, ahead=(2, 2, 2, 2))
-CLIMB = Animation("ladder", (1, 2), 15)
+# Seen from behind, so both directions and all faces have the same images.
+# They change every CLIMB_POSE_PIXELS climbed, only while moving, see _climb.
+# Animations count whole frames, so this is rounded: 13 frames, 22.75 pixels.
+CLIMB_POSE_PIXELS = 22
+CLIMB_POSE_TICKS = round(CLIMB_POSE_PIXELS / CLIMB_SPEED)
+LADDER_CLIMB = Animation("ladder", (0, 1), CLIMB_POSE_TICKS)
+ROPE_CLIMB = Animation("rope", (0, 1), CLIMB_POSE_TICKS)
+CLIMBS = {ClimbKind.LADDER: LADDER_CLIMB, ClimbKind.ROPE: ROPE_CLIMB}
+# A climbing image is centered this many pixels right of `x`, on the rope,
+# and ends this many pixels below `y`.
+CLIMB_IMAGE_CENTER = 24
+CLIMB_IMAGE_BOTTOM = 79
 # `reach` is measured from the images. No image of swingO1 and swingO2 shows the sword in
 # front of the body, so they hit at the end of the slash, as far as the longest stab.
 ATTACKS = (
@@ -71,6 +82,15 @@ HURT_FACE = "hit"
 DEAD_FACE = "cry"
 BLINK_TICKS = 5  # how long each shaded and each normal part of the blinking lasts
 BLINK_BRIGHTNESS = 50  # percent
+# A monster's hit pushes the player away: a small hop, then a slide that slows down to a stop.
+PUSH_HOP_HEIGHT = 15  # pixels
+PUSH_HOP_DISTANCE = 20  # pixels, at an even speed
+PUSH_HOP_TICKS = FPS // 4
+PUSH_SLIDE_DISTANCE = 10  # pixels
+PUSH_SLIDE_TICKS = FPS // 5
+PUSH_TICKS = PUSH_HOP_TICKS + PUSH_SLIDE_TICKS
+# How long the HP lost in a hit shows above the player. Shorter than SAFE_TICKS, so there is only one at a time.
+DAMAGE_NUMBER_TICKS = FPS
 # After an attack the player stays in a fighting stance for a while.
 ALERT_TICKS = 3 * FPS
 # Every time the player rests this long, on the ground or on a ladder, they get HP back.
@@ -98,6 +118,15 @@ class PlayerState(Enum):
     DEAD = auto()  # lying on the ground; without HP in the air, the player falls first
 
 
+@dataclass
+class DamageNumber:
+    """The damage of one hit. It stays where the hit happened."""
+    damage: int
+    x: float  # the middle of the player
+    y: float  # the top of their head
+    age: int = 0  # frames since the hit
+
+
 class Player(Entity):
     def __init__(self, x: float, platform: Platform, sex: Sex = Sex.MALE, clothes: str = "regular",
                  face: str = "default", rng: random.Random | None = None) -> None:
@@ -116,6 +145,10 @@ class Player(Entity):
         self.level = 1
         self.exp = 0  # since the last level up
         self.safe_ticks = 0
+        self.push_ticks = 0  # how much longer a hit pushes the player
+        self.push_direction = Direction.RIGHT  # of the latest push, whichever way the player faces
+        self.push_hops = False  # the latest push started standing or walking, so it begins with a hop
+        self.damage_number: DamageNumber | None = None  # of the latest hit, while it shows
         self.rest_ticks = 0  # how long the player has been resting
         self.platform = platform
         self.ladder: Ladder | None = None
@@ -154,22 +187,60 @@ class Player(Entity):
 
     def update(self, actions: Actions, game_map: GameMap) -> None:
         before = (self.x, self.y)
-        self.x = min(max(self.x, MAP_LEFT_EDGE), MAP_RIGHT_EDGE)
+        self._stay_on_map()
         self.alert_ticks = max(0, self.alert_ticks - 1)
         self.safe_ticks = max(0, self.safe_ticks - 1)
+        self._update_damage_number()
         if not self.alive:  # only falls, if still in the air
             if self.in_air:
                 self._fly(Actions(), game_map)
             self._animate()
             return
-        if self.in_air or not self.attacking:
+        pushed = self.push_ticks > 0  # not resting, even in a frame the push moves less than a pixel
+        if pushed:
+            self._get_pushed(game_map)
+        elif self.in_air or not self.attacking:
             self._move(actions, game_map)
         self._update_attack(actions)
-        self._recover(moved=(self.x, self.y) != before)
+        self._recover(moved=pushed or (self.x, self.y) != before)
         self._animate()
         self.jump_held = actions.jump
 
     # Movement
+
+    def _stay_on_map(self) -> None:
+        self.x = min(max(self.x, MAP_LEFT_EDGE), MAP_RIGHT_EDGE)
+
+    def _get_pushed(self, game_map: GameMap) -> None:
+        """Move away from the monster for one frame. The keys do not move the player meanwhile."""
+        done = PUSH_TICKS - self.push_ticks
+        self.push_ticks -= 1
+        self.x += (_push_distance(done + 1) - _push_distance(done)) * self.push_direction.sign
+        self._stay_on_map()
+        if self.push_hops and done < PUSH_HOP_TICKS:
+            self._hop(done + 1)
+        elif self.in_air:
+            self._fly(Actions(), game_map)
+        elif not physics.is_over(self.platform, self.x, self.width):
+            self.momentum = self.push_direction
+            self.state = PlayerState.FALL
+        elif self.state is PlayerState.WALK:
+            self.state = PlayerState.STAND
+
+    def _hop(self, frames: int) -> None:
+        """The height after this many frames of the hop. It lands where it started, or falls past an edge."""
+        ground = physics.standing_y(self.platform)
+        if frames < PUSH_HOP_TICKS:
+            part = frames / PUSH_HOP_TICKS
+            self.y = ground - round(PUSH_HOP_HEIGHT * 4 * part * (1 - part))
+            self.state = PlayerState.JUMP
+        elif physics.is_over(self.platform, self.x, self.width):
+            self._land(self.platform)
+        else:
+            self.y = ground
+            self.fall_speed = 0
+            self.momentum = self.push_direction
+            self.state = PlayerState.FALL
 
     def _move(self, actions: Actions, game_map: GameMap) -> None:
         if self.state is PlayerState.PRONE and not actions.down:
@@ -177,11 +248,11 @@ class Player(Entity):
         if self.state is PlayerState.CLIMB and actions.jump and not self.jump_held:
             self._jump_off_ladder(actions)
         if actions.up and not self.attacking:
-            self._climb(game_map, -self.speed)
+            self._climb(game_map, -CLIMB_SPEED)
         if actions.down and not self.in_air:
             if self.state is PlayerState.STAND:
                 self.state = PlayerState.PRONE
-            self._climb(game_map, self.speed)
+            self._climb(game_map, CLIMB_SPEED)
         if self.state is PlayerState.CLIMB:
             return
 
@@ -194,7 +265,7 @@ class Player(Entity):
         if not self.in_air and not self.attacking:
             self._walk(actions)
 
-    def _climb(self, game_map: GameMap, step: int) -> None:
+    def _climb(self, game_map: GameMap, step: float) -> None:
         if self.state is not PlayerState.CLIMB:
             ladder = game_map.ladder_at(self.x, self.y)
             if ladder is None or ladder is self.jumped_from:
@@ -220,7 +291,7 @@ class Player(Entity):
         assert self.ladder is not None
         if self.ladder.top <= self.y <= self.ladder.bottom:
             self.y += step
-            self.animator.play(CLIMB)
+            self.animator.play(CLIMBS[self.ladder.kind])
             self.animator.advance()
         else:
             self._leave_ladder(game_map)
@@ -334,15 +405,29 @@ class Player(Entity):
 
     # Life
 
-    def take_damage(self, damage: int) -> None:
-        """Lose HP, unless the player was hurt a moment ago or is dead."""
+    def take_damage(self, damage: int, push: Direction | None = None) -> None:
+        """Lose HP and get pushed away, unless the player was hurt a moment ago or is dead.
+
+        On a ladder there is no push, and neither is there at 0 HP.
+        """
         if self.safe_ticks > 0 or not self.alive:
             return
+        self.damage_number = DamageNumber(damage, self.x + self.width / 2, self.head_y)
         self.hp = max(0, self.hp - damage)
         self.safe_ticks = SAFE_TICKS
         self.rest_ticks = 0
         if not self.alive:
             self._die()
+        elif push is not None and self.state is not PlayerState.CLIMB:
+            self.push_direction = push
+            self.push_ticks = PUSH_TICKS
+            self.push_hops = self.state in (PlayerState.STAND, PlayerState.WALK)
+
+    def _update_damage_number(self) -> None:
+        if self.damage_number is not None:
+            self.damage_number.age += 1
+            if self.damage_number.age == DAMAGE_NUMBER_TICKS:
+                self.damage_number = None
 
     def _recover(self, moved: bool) -> None:
         """Count how long the player rests, and give HP back each time it is long enough."""
@@ -358,6 +443,7 @@ class Player(Entity):
     def _die(self) -> None:
         """Lose EXP and lie down, or fall to the platform below first. Everything else ends."""
         self.exp = max(0, self.exp - exp_lost_by_dying(self.level))
+        self.push_ticks = 0
         self.attack_ticks = 0
         self.alert_ticks = 0
         self.safe_ticks = 0
@@ -374,6 +460,7 @@ class Player(Entity):
     def start_again(self) -> None:
         """Come back to life at the starting point."""
         self._restore()
+        self.damage_number = None
         self.x, platform = self.start
         self._land(platform)
         self.animator.play(STAND)
@@ -415,7 +502,8 @@ class Player(Entity):
 
     def _animate(self) -> None:
         if self.state is PlayerState.CLIMB:
-            self.animator.play(CLIMB)  # moves only while climbing, see _climb
+            assert self.ladder is not None
+            self.animator.play(CLIMBS[self.ladder.kind])  # moves only while climbing, see _climb
             return
         if self.attacking:
             pass  # the swing was chosen in _start_swing
@@ -437,7 +525,7 @@ class Player(Entity):
     def _image_left(self, image: pygame.Surface) -> float:
         """Where the image starts, so that the body stays in place whatever its width."""
         if self.state is PlayerState.CLIMB:
-            return self.x
+            return self.x + CLIMB_IMAGE_CENTER - image.get_width() // 2
         if self.direction is Direction.LEFT:
             return self.x - self._ahead
         return self.x + self.width + self._ahead - image.get_width()
@@ -445,7 +533,7 @@ class Player(Entity):
     def _image_top(self, image: pygame.Surface) -> float:
         """Where the image starts, so that the feet stay on the ground whatever its height."""
         if self.state is PlayerState.CLIMB:
-            return self.y
+            return self.y + CLIMB_IMAGE_BOTTOM - image.get_height()
         return self.y + self.height + self._below - image.get_height()
 
     @property
@@ -461,8 +549,6 @@ class Player(Entity):
         return numbers[self.animator.position] if numbers else 0
 
     def image_path(self) -> str:
-        if self.animator.animation == CLIMB:
-            return self.ladder_path(self.sex, self.animator.frame)
         folder = self.image_folder(self.direction, self.sex, self._shown_face)
         return assets.frame_path(folder, self.animator.animation, self.animator.frame)
 
@@ -472,22 +558,27 @@ class Player(Entity):
             return DEAD_FACE
         return HURT_FACE if self.safe_ticks > SAFE_TICKS - HURT_FACE_TICKS else self.face
 
-    def ladder_path(self, sex: Sex, frame: int) -> str:
-        return f"characters/left/{sex.value}/regular/ladder/{frame}.png"
-
     def image_folder(self, direction: Direction, sex: Sex, face: str) -> str:
         return f"characters/{direction.value}/{sex.value}/{self.clothes}/{face}/0"
 
     def preload_images(self) -> None:
         """Load the images of both sexes, because the player can switch at any time."""
-        animations = (WALK, STAND, JUMP, PRONE, ALERT, *(attack.animation for attack in ATTACKS))
+        animations = (WALK, STAND, JUMP, PRONE, ALERT, *CLIMBS.values(), *(attack.animation for attack in ATTACKS))
         for sex in Sex:
-            for frame in CLIMB.frames:
-                assets.load_image(self.ladder_path(sex, frame))
             for direction, animation, face in product(Direction, animations, (self.face, HURT_FACE)):
                 assets.preload(self.image_folder(direction, sex, face), animation)
             for direction, animation in product(Direction, (JUMP, PRONE)):
                 assets.preload(self.image_folder(direction, sex, DEAD_FACE), animation)
+
+
+def _push_distance(frames: int) -> int:
+    """How many whole pixels a push has moved the player after this many frames."""
+    if frames <= PUSH_HOP_TICKS:
+        return round(PUSH_HOP_DISTANCE * frames / PUSH_HOP_TICKS)
+    sliding = frames - PUSH_HOP_TICKS
+    # Each frame of the slide moves one step less than the one before: n, n - 1, ..., 1 steps.
+    steps = sliding * PUSH_SLIDE_TICKS - sliding * (sliding - 1) // 2
+    return PUSH_HOP_DISTANCE + round(PUSH_SLIDE_DISTANCE * steps / (PUSH_SLIDE_TICKS * (PUSH_SLIDE_TICKS + 1) // 2))
 
 
 def _pressed(actions: Actions, direction: Direction) -> bool:

@@ -10,6 +10,7 @@ from maplefans.data.maps import SNAIL_HILL
 from maplefans.entities import gravestone
 from maplefans.entities.player import Player, PlayerState
 from maplefans.ui.chat_history import draw_chat_history
+from maplefans.ui.damage_number import draw_damage_number
 from maplefans.ui.death_window import draw_death_window, on_ok
 from maplefans.ui.monster_hud import draw_monster_hud
 from maplefans.ui.speech_bubble import draw_speech_bubble
@@ -95,6 +96,8 @@ class Game:
         self.player.draw(self.win)
         if self.chat.bubble:
             draw_speech_bubble(self.win, self.player, self.chat.bubble)
+        if self.player.damage_number:
+            draw_damage_number(self.win, self.player.damage_number)
         if self.chat.open:
             draw_chat_history(self.win, self.chat)
         self.status_bar.draw(self.win, self.player, self.chat)
