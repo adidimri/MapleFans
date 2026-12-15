@@ -15,8 +15,10 @@ from maplefans.entities.monster import MonsterState
 from maplefans.entities.player import PlayerState, Sex
 from maplefans.game import PLAYER_START_X, Game
 from maplefans.settings import SCREEN_SIZE
-from maplefans.ui.death_window import OK_BUTTON, TEXT_AREA, WINDOW, draw_death_window
-from maplefans.ui.speech_bubble import chat_font, wrap
+from maplefans.ui.death_window import (
+    FRAME, OK_BUTTON, SHADOW_OFFSET, TEXT_AREA, TITLE, WINDOW, draw_death_window, message_font, title_font,
+)
+from maplefans.ui.speech_bubble import wrap
 from maplefans.ui.status_bar import PORTRAIT, TOP
 from maplefans.world.physics import standing_y
 
@@ -184,7 +186,7 @@ def test_monsters_come_back_while_the_player_is_dead(game):
 
 
 def test_every_message_fits_in_the_window(game):
-    font = chat_font()
+    font = message_font()
     for message in DEATH_MESSAGES:
         lines = wrap(message, font, TEXT_AREA.width)
         assert " ".join(lines) == message  # no word is cut
@@ -194,10 +196,16 @@ def test_every_message_fits_in_the_window(game):
 
 def test_window_is_in_the_middle_and_draws_only_there(game):
     assert WINDOW.center == (SCREEN_SIZE[0] // 2, SCREEN_SIZE[1] // 2)
-    assert WINDOW.contains(TEXT_AREA) and WINDOW.contains(OK_BUTTON) and not TEXT_AREA.colliderect(OK_BUTTON)
+    assert FRAME.contains(TEXT_AREA) and FRAME.contains(OK_BUTTON) and not TEXT_AREA.colliderect(OK_BUTTON)
     win = pygame.Surface(SCREEN_SIZE, pygame.SRCALPHA)
     draw_death_window(win, max(DEATH_MESSAGES, key=len))
-    assert win.get_bounding_rect() == WINDOW
+    assert win.get_bounding_rect() == WINDOW.union(WINDOW.move(SHADOW_OFFSET))  # the scroll and its shadow
+
+
+def test_title_fits_above_the_message(game):
+    width, height = title_font().size(TITLE)
+    assert width <= FRAME.width - 60  # clear of the gold corners
+    assert FRAME.top + 12 + height <= TEXT_AREA.top
 
 
 # The gravestone's images

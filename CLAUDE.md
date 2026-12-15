@@ -40,7 +40,7 @@ Update this section when a feature is added.
 
 - **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting. At 0 HP a death scene plays, and then the player starts again. Male or female, only a difference in looks.
 - **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP.
-- **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, HP bar and name tag on monsters that were hit, window with a message and an OK button after dying.
+- **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, HP bar and name tag on monsters that were hit, an old scroll after dying with the title "The Tale Is Not Over", a message and an OK button.
 - **Maps**: one map (`maps/1.jpg`) with platforms and two ladders.
 
 ## Roadmap

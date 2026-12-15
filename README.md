@@ -86,7 +86,7 @@ maplefans/
     status_bar.py       the bar at the bottom: portrait, level, text bar, HP, MP, EXP
     speech_bubble.py    the message above the player
     chat_history.py     the sent messages, shown while typing
-    death_window.py     the message and the OK button after dying
+    death_window.py     the scroll after dying: title, message and OK button
 tests/                  automated tests for the game rules
 maplethings/            images and music
 ```
