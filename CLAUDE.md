@@ -38,10 +38,10 @@ Run from the project root, in PowerShell.
 
 Update this section when a feature is added.
 
-- **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting. Male or female, only a difference in looks.
-- **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP and pushes them back.
+- **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders and ropes up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting. Male or female, only a difference in looks.
+- **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP and knocks them back with a small hop and slide.
 - **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, the HP lost in a hit above the player, HP bar and name tag on monsters that were hit.
-- **Maps**: one map (`maps/1.jpg`) with platforms and two ladders.
+- **Maps**: one map (`maps/1.jpg`) with platforms and two ropes.
 
 ## Roadmap
 
@@ -56,6 +56,7 @@ Project agents are in `.claude/agents/`:
 - `animation`: sprites, frames, animation speed and alignment.
 - `ui`: everything drawn on top of the world, such as bars, name tags, dialogs and menus.
 - `quests`: quest design, dialog, balancing and progress tracking.
+- `review`: reviews the code of one task before the user tries it. It only reports; it never changes files.
 - `security`: checks all the code for security problems and bugs. It only reports; it never changes files.
 - `architecture`: checks how the project is organized and which file depends on which. It only reports; it never changes files.
 - `technology`: advises which new libraries, tools and techniques to add. It only advises; it never changes files.
@@ -108,6 +109,8 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - Down + Alt drops through a platform to the one below. On the ground it does nothing.
 - A jump from standing cannot be steered. Turning around in the air halves the speed.
 - Jumping and falling use one constant `GRAVITY`, in pixels and seconds. The player lands when the feet reach a platform from above.
+- The climbing images show the player from behind: `ladder_0`/`ladder_1` on a ladder, `rope_0`/`rope_1` on a rope. They change every 22 pixels climbed, only while moving up or down; that is rounded to 13 frames (22.75 pixels).
+- Climbing is 1.75 pixels a frame (`CLIMB_SPEED`), a bit slower than walking (2).
 - On a ladder, a new press of Alt with left or right jumps off to that side. That ladder cannot be grabbed again until landing.
 - A living, fully visible monster that touches the player's body costs a random value from `MonsterType.damage`. The player is then safe for 1.5 seconds and blinks between normal and half brightness; the `hit` face shows for the first 0.75 seconds.
 - That hit also pushes the player 30 pixels away from the monster in 0.45 seconds: a hop 15 pixels high that moves 20 pixels in 0.25 seconds, then a slide of 10 pixels in 0.2 seconds that slows down to a stop. The hop shows the jump image. The player keeps facing the same way. If both have the same center, the push is backwards.
@@ -132,7 +135,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 
 - `MonsterType.damage` is `(least, most)` HP per touch; `MonsterType.exp` is the EXP for one kill.
 - `Platform(left, right, y, spawn_slots)`: `spawn_slots` is how many living monsters fit on it. A map with fewer slots than `monster_count` raises an error.
-- `Ladder(x, top, bottom)`: compared with `player.y`, the top of the sprite, not the feet.
+- `Ladder(x, top, bottom, kind)`: a ladder or a rope (`ClimbKind`, ladder if left out). `top` and `bottom` are compared with `player.y`, the top of the sprite, not the feet.
 - The player stands at `platform.y - 68` (`STANDING_HEIGHT`).
 - `Animation.frames` lists image numbers in the order they are shown, such as `(0, 1, 2, 1)`.
 - `Animation.ahead`: for each image, how many pixels it starts ahead of the body, so the body stays in place. Only for drawing.
@@ -143,7 +146,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 ## Assets (`maplethings/`)
 
 - Player: `characters/<left|right>/<sex>/<clothes>/<face>/0/<action>_<n>.png`
-- Player on a ladder: `characters/left/<sex>/regular/ladder/<n>.png`. They are `swingOF_1` without the weapon, and its mirror image.
+- Player climbing: `ladder_<n>.png` and `rope_<n>.png` in the player folders, the same images in every face and both directions, because they show the back.
 - Monster: `monster/<left|right>/<name>/<action>_<n>.png`, with actions `move`, `stand`, `hit1`, `die1`
 - Speech bubble: `skills/character talk/`, with corners `nw ne sw se`, edges `n e s w`, center `c` and `arrow`
 - Map: `maps/<n>.jpg`, except 2 and 35, which are `.png`.

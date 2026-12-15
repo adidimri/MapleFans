@@ -20,6 +20,7 @@ JUMP_SPEED = 590
 LADDER_JUMP_SPEED = 400  # a smaller jump, 40 pixels high
 MAX_FALL_SPEED = 670
 
+CLIMB_SPEED = 1.75  # pixels a frame, on ladders and ropes
 LADDER_GRAB_DISTANCE = 15
 # How far above the top of a ladder the player can still reach it.
 LADDER_TOP_REACH = 5

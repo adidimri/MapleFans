@@ -10,10 +10,10 @@ from maplefans import assets
 from maplefans.animation import Animation
 from maplefans.controls import Actions
 from maplefans.data.levels import exp_lost_by_dying, exp_needed
-from maplefans.data.maps import Ladder, Platform
+from maplefans.data.maps import ClimbKind, Ladder, Platform
 from maplefans.entities.entity import Direction, Entity
 from maplefans.settings import (
-    FPS, JUMP_SPEED, LADDER_JUMP_SPEED, LADDER_TOP_REACH, MAP_LEFT_EDGE, MAP_RIGHT_EDGE,
+    CLIMB_SPEED, FPS, JUMP_SPEED, LADDER_JUMP_SPEED, LADDER_TOP_REACH, MAP_LEFT_EDGE, MAP_RIGHT_EDGE,
 )
 from maplefans.world import physics
 from maplefans.world.game_map import GameMap
@@ -33,7 +33,18 @@ STAND = Animation("stand1", (0, 1, 2, 1), 30)
 JUMP = Animation("jump", (0,), 1)
 PRONE = Animation("prone", (0, 1), 30, ahead=(3, 3))
 ALERT = Animation("alert", (0, 1, 2, 3), 20, ahead=(2, 2, 2, 2))
-CLIMB = Animation("ladder", (1, 2), 15)
+# Seen from behind, so both directions and all faces have the same images.
+# They change every CLIMB_POSE_PIXELS climbed, only while moving, see _climb.
+# Animations count whole frames, so this is rounded: 13 frames, 22.75 pixels.
+CLIMB_POSE_PIXELS = 22
+CLIMB_POSE_TICKS = round(CLIMB_POSE_PIXELS / CLIMB_SPEED)
+LADDER_CLIMB = Animation("ladder", (0, 1), CLIMB_POSE_TICKS)
+ROPE_CLIMB = Animation("rope", (0, 1), CLIMB_POSE_TICKS)
+CLIMBS = {ClimbKind.LADDER: LADDER_CLIMB, ClimbKind.ROPE: ROPE_CLIMB}
+# A climbing image is centered this many pixels right of `x`, on the rope,
+# and ends this many pixels below `y`.
+CLIMB_IMAGE_CENTER = 24
+CLIMB_IMAGE_BOTTOM = 79
 # `reach` is measured from the images. No image of swingO1 and swingO2 shows the sword in
 # front of the body, so they hit at the end of the slash, as far as the longest stab.
 ATTACKS = (
@@ -226,11 +237,11 @@ class Player(Entity):
         if self.state is PlayerState.CLIMB and actions.jump and not self.jump_held:
             self._jump_off_ladder(actions)
         if actions.up and not self.attacking:
-            self._climb(game_map, -self.speed)
+            self._climb(game_map, -CLIMB_SPEED)
         if actions.down and not self.in_air:
             if self.state is PlayerState.STAND:
                 self.state = PlayerState.PRONE
-            self._climb(game_map, self.speed)
+            self._climb(game_map, CLIMB_SPEED)
         if self.state is PlayerState.CLIMB:
             return
 
@@ -243,7 +254,7 @@ class Player(Entity):
         if not self.in_air and not self.attacking:
             self._walk(actions)
 
-    def _climb(self, game_map: GameMap, step: int) -> None:
+    def _climb(self, game_map: GameMap, step: float) -> None:
         if self.state is not PlayerState.CLIMB:
             ladder = game_map.ladder_at(self.x, self.y)
             if ladder is None or ladder is self.jumped_from:
@@ -269,7 +280,7 @@ class Player(Entity):
         assert self.ladder is not None
         if self.ladder.top <= self.y <= self.ladder.bottom:
             self.y += step
-            self.animator.play(CLIMB)
+            self.animator.play(CLIMBS[self.ladder.kind])
             self.animator.advance()
         else:
             self._leave_ladder(game_map)
@@ -463,7 +474,8 @@ class Player(Entity):
 
     def _animate(self) -> None:
         if self.state is PlayerState.CLIMB:
-            self.animator.play(CLIMB)  # moves only while climbing, see _climb
+            assert self.ladder is not None
+            self.animator.play(CLIMBS[self.ladder.kind])  # moves only while climbing, see _climb
             return
         if self.attacking:
             pass  # the swing was chosen in _start_swing
@@ -485,7 +497,7 @@ class Player(Entity):
     def _image_left(self, image: pygame.Surface) -> float:
         """Where the image starts, so that the body stays in place whatever its width."""
         if self.state is PlayerState.CLIMB:
-            return self.x
+            return self.x + CLIMB_IMAGE_CENTER - image.get_width() // 2
         if self.direction is Direction.LEFT:
             return self.x - self._ahead
         return self.x + self.width + self._ahead - image.get_width()
@@ -493,7 +505,7 @@ class Player(Entity):
     def _image_top(self, image: pygame.Surface) -> float:
         """Where the image starts, so that the feet stay on the ground whatever its height."""
         if self.state is PlayerState.CLIMB:
-            return self.y
+            return self.y + CLIMB_IMAGE_BOTTOM - image.get_height()
         return self.y + self.height + self._below - image.get_height()
 
     @property
@@ -509,23 +521,16 @@ class Player(Entity):
         return numbers[self.animator.position] if numbers else 0
 
     def image_path(self) -> str:
-        if self.animator.animation == CLIMB:
-            return self.ladder_path(self.sex, self.animator.frame)
         face = HURT_FACE if self.safe_ticks > SAFE_TICKS - HURT_FACE_TICKS else self.face
         return assets.frame_path(self.image_folder(self.direction, self.sex, face), self.animator.animation, self.animator.frame)
-
-    def ladder_path(self, sex: Sex, frame: int) -> str:
-        return f"characters/left/{sex.value}/regular/ladder/{frame}.png"
 
     def image_folder(self, direction: Direction, sex: Sex, face: str) -> str:
         return f"characters/{direction.value}/{sex.value}/{self.clothes}/{face}/0"
 
     def preload_images(self) -> None:
         """Load the images of both sexes, because the player can switch at any time."""
-        animations = (WALK, STAND, JUMP, PRONE, ALERT, *(attack.animation for attack in ATTACKS))
+        animations = (WALK, STAND, JUMP, PRONE, ALERT, *CLIMBS.values(), *(attack.animation for attack in ATTACKS))
         for sex in Sex:
-            for frame in CLIMB.frames:
-                assets.load_image(self.ladder_path(sex, frame))
             for direction, animation, face in product(Direction, animations, (self.face, HURT_FACE)):
                 assets.preload(self.image_folder(direction, sex, face), animation)
 

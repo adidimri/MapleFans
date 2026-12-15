@@ -12,6 +12,8 @@ You only find and report. Never edit, create or delete project files, and never 
 
 Every `.py` file in the project root, `maplefans/` and `tests/`, plus `requirements*.txt`, `.gitignore` and `.claude/`. If the task names files or a branch, check only those and the code that uses them.
 
+For one task, check only what differs from `develop`, also what is not committed, and the code that uses it: `git diff $(git merge-base origin/develop HEAD)` and `git status --short`. The `review` agent checks the rules of the task and its tests; you check security, crashes, wrong edges, memory and speed. In a later round, check the fixes and what changed since.
+
 Security:
 
 - Passwords, tokens, keys, email addresses or personal paths in tracked files.
