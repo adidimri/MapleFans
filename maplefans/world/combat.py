@@ -45,12 +45,20 @@ def body_box(player: Player) -> pygame.Rect:
     return pygame.Rect(player.x + BODY_INSET, player.y, player.width - 2 * BODY_INSET, player.height)
 
 
+def push_direction(player: Player, monster: Monster) -> Direction:
+    """Away from the monster. When both have the same center, the player is pushed backwards."""
+    distance = (player.x + player.width / 2) - (monster.x + monster.width / 2)
+    if distance == 0:
+        return player.direction.opposite
+    return Direction.RIGHT if distance > 0 else Direction.LEFT
+
+
 def hurt_player(player: Player, monsters: list[Monster]) -> None:
-    """Make the player lose HP when a harmful monster touches them. Of several, the strongest one hurts."""
+    """Hurt the player and push them back when a harmful monster touches them. Of several, the strongest one hurts."""
     if player.safe_ticks > 0:
         return
     box = body_box(player)
     touching = [monster for monster in monsters if monster.harmful and touches(box, monster)]
     if touching:
         strongest = max(touching, key=lambda monster: monster.kind.damage)
-        player.take_damage(strongest.rng.randint(*strongest.kind.damage))
+        player.take_damage(strongest.rng.randint(*strongest.kind.damage), push_direction(player, strongest))

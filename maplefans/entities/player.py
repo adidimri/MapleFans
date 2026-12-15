@@ -81,6 +81,15 @@ HURT_FACE_TICKS = FPS * 3 // 4
 HURT_FACE = "hit"
 BLINK_TICKS = 5  # how long each shaded and each normal part of the blinking lasts
 BLINK_BRIGHTNESS = 50  # percent
+# A monster's hit pushes the player away: a small hop, then a slide that slows down to a stop.
+PUSH_HOP_HEIGHT = 15  # pixels
+PUSH_HOP_DISTANCE = 20  # pixels, at an even speed
+PUSH_HOP_TICKS = FPS // 4
+PUSH_SLIDE_DISTANCE = 10  # pixels
+PUSH_SLIDE_TICKS = FPS // 5
+PUSH_TICKS = PUSH_HOP_TICKS + PUSH_SLIDE_TICKS
+# How long the HP lost in a hit shows above the player. Shorter than SAFE_TICKS, so there is only one at a time.
+DAMAGE_NUMBER_TICKS = FPS
 # After an attack the player stays in a fighting stance for a while.
 ALERT_TICKS = 3 * FPS
 # Every time the player rests this long, on the ground or on a ladder, they get HP back.
@@ -107,6 +116,15 @@ class PlayerState(Enum):
     PRONE = auto()
 
 
+@dataclass
+class DamageNumber:
+    """The damage of one hit. It stays where the hit happened."""
+    damage: int
+    x: float  # the middle of the player
+    y: float  # the top of their head
+    age: int = 0  # frames since the hit
+
+
 class Player(Entity):
     def __init__(self, x: float, platform: Platform, sex: Sex = Sex.MALE, clothes: str = "regular",
                  face: str = "default", rng: random.Random | None = None) -> None:
@@ -125,6 +143,10 @@ class Player(Entity):
         self.level = 1
         self.exp = 0  # since the last level up
         self.safe_ticks = 0
+        self.push_ticks = 0  # how much longer a hit pushes the player
+        self.push_direction = Direction.RIGHT  # of the latest push, whichever way the player faces
+        self.push_hops = False  # the latest push started standing or walking, so it begins with a hop
+        self.damage_number: DamageNumber | None = None  # of the latest hit, while it shows
         self.rest_ticks = 0  # how long the player has been resting
         self.platform = platform
         self.ladder: Ladder | None = None
@@ -159,17 +181,55 @@ class Player(Entity):
 
     def update(self, actions: Actions, game_map: GameMap) -> None:
         before = (self.x, self.y)
-        self.x = min(max(self.x, MAP_LEFT_EDGE), MAP_RIGHT_EDGE)
+        self._stay_on_map()
         self.alert_ticks = max(0, self.alert_ticks - 1)
         self.safe_ticks = max(0, self.safe_ticks - 1)
-        if self.in_air or not self.attacking:
+        self._update_damage_number()
+        pushed = self.push_ticks > 0  # not resting, even in a frame the push moves less than a pixel
+        if pushed:
+            self._get_pushed(game_map)
+        elif self.in_air or not self.attacking:
             self._move(actions, game_map)
         self._update_attack(actions)
-        self._recover(moved=(self.x, self.y) != before)
+        self._recover(moved=pushed or (self.x, self.y) != before)
         self._animate()
         self.jump_held = actions.jump
 
     # Movement
+
+    def _stay_on_map(self) -> None:
+        self.x = min(max(self.x, MAP_LEFT_EDGE), MAP_RIGHT_EDGE)
+
+    def _get_pushed(self, game_map: GameMap) -> None:
+        """Move away from the monster for one frame. The keys do not move the player meanwhile."""
+        done = PUSH_TICKS - self.push_ticks
+        self.push_ticks -= 1
+        self.x += (_push_distance(done + 1) - _push_distance(done)) * self.push_direction.sign
+        self._stay_on_map()
+        if self.push_hops and done < PUSH_HOP_TICKS:
+            self._hop(done + 1)
+        elif self.in_air:
+            self._fly(Actions(), game_map)
+        elif not physics.is_over(self.platform, self.x, self.width):
+            self.momentum = self.push_direction
+            self.state = PlayerState.FALL
+        elif self.state is PlayerState.WALK:
+            self.state = PlayerState.STAND
+
+    def _hop(self, frames: int) -> None:
+        """The height after this many frames of the hop. It lands where it started, or falls past an edge."""
+        ground = physics.standing_y(self.platform)
+        if frames < PUSH_HOP_TICKS:
+            part = frames / PUSH_HOP_TICKS
+            self.y = ground - round(PUSH_HOP_HEIGHT * 4 * part * (1 - part))
+            self.state = PlayerState.JUMP
+        elif physics.is_over(self.platform, self.x, self.width):
+            self._land(self.platform)
+        else:
+            self.y = ground
+            self.fall_speed = 0
+            self.momentum = self.push_direction
+            self.state = PlayerState.FALL
 
     def _move(self, actions: Actions, game_map: GameMap) -> None:
         if self.state is PlayerState.PRONE and not actions.down:
@@ -334,15 +394,26 @@ class Player(Entity):
 
     # Life
 
-    def take_damage(self, damage: int) -> None:
-        """Lose HP, unless the player was hurt a moment ago."""
+    def take_damage(self, damage: int, push: Direction | None = None) -> None:
+        """Lose HP and get pushed away, unless the player was hurt a moment ago. On a ladder there is no push."""
         if self.safe_ticks > 0:
             return
+        self.damage_number = DamageNumber(damage, self.x + self.width / 2, self.head_y)
         self.hp -= damage
         self.safe_ticks = SAFE_TICKS
         self.rest_ticks = 0
         if self.hp <= 0:
             self._start_again()
+        elif push is not None and self.state is not PlayerState.CLIMB:
+            self.push_direction = push
+            self.push_ticks = PUSH_TICKS
+            self.push_hops = self.state in (PlayerState.STAND, PlayerState.WALK)
+
+    def _update_damage_number(self) -> None:
+        if self.damage_number is not None:
+            self.damage_number.age += 1
+            if self.damage_number.age == DAMAGE_NUMBER_TICKS:
+                self.damage_number = None
 
     def _recover(self, moved: bool) -> None:
         """Count how long the player rests, and give HP back each time it is long enough."""
@@ -360,6 +431,7 @@ class Player(Entity):
         self._restore()
         self.x, platform = self.start
         self.ladder = None
+        self.push_ticks = 0
         self.attack_ticks = 0
         self.alert_ticks = 0
         self._land(platform)
@@ -461,6 +533,16 @@ class Player(Entity):
         for sex in Sex:
             for direction, animation, face in product(Direction, animations, (self.face, HURT_FACE)):
                 assets.preload(self.image_folder(direction, sex, face), animation)
+
+
+def _push_distance(frames: int) -> int:
+    """How many whole pixels a push has moved the player after this many frames."""
+    if frames <= PUSH_HOP_TICKS:
+        return round(PUSH_HOP_DISTANCE * frames / PUSH_HOP_TICKS)
+    sliding = frames - PUSH_HOP_TICKS
+    # Each frame of the slide moves one step less than the one before: n, n - 1, ..., 1 steps.
+    steps = sliding * PUSH_SLIDE_TICKS - sliding * (sliding - 1) // 2
+    return PUSH_HOP_DISTANCE + round(PUSH_SLIDE_DISTANCE * steps / (PUSH_SLIDE_TICKS * (PUSH_SLIDE_TICKS + 1) // 2))
 
 
 def _pressed(actions: Actions, direction: Direction) -> bool:

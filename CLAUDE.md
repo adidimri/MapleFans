@@ -39,8 +39,8 @@ Run from the project root, in PowerShell.
 Update this section when a feature is added.
 
 - **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders and ropes up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting. Male or female, only a difference in looks.
-- **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP.
-- **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, HP bar and name tag on monsters that were hit.
+- **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP and knocks them back with a small hop and slide.
+- **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, the HP lost in a hit above the player, HP bar and name tag on monsters that were hit.
 - **Maps**: one map (`maps/1.jpg`) with platforms and two ropes.
 
 ## Roadmap
@@ -78,10 +78,11 @@ maplefans/
   entities/             entity.py (Entity, Direction), player.py, monster.py
   world/game_map.py     GameMap: ladders, living monsters, spawning
   world/physics.py      gravity, landing
-  world/combat.py       sword hits, EXP for kills, damage from touching monsters
+  world/combat.py       sword hits, EXP for kills, damage and push from touching monsters
   ui/monster_hud.py     monster HP bar and name tag
   ui/status_bar.py      StatusBar: the bar at the bottom of the screen
   ui/speech_bubble.py   the message above the player
+  ui/damage_number.py   the HP lost in a hit, above the player
   ui/chat_history.py    the sent messages above the text bar, while typing
 tests/
 ```
@@ -89,7 +90,7 @@ tests/
 Keep to these rules:
 
 - The player and each monster have one state (`PlayerState`, `MonsterState`) and one `Direction`. Do not add left/right flags.
-- Attack and alert are timers next to the player's state, because an attack can overlap a jump or fall.
+- Attack, alert and push are timers next to the player's state, because they can overlap a jump or fall.
 - `update()` changes the game; `draw()` only draws.
 - No global map, and nothing loads or spawns on import.
 - Keys that act once (Enter, Escape, typing) are events in `Game.handle_events`. Held keys are `Actions`. Do not turn on `pygame.key.set_repeat`: a held Escape would close the text bar and then quit.
@@ -112,6 +113,11 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - Climbing is 1.75 pixels a frame (`CLIMB_SPEED`), a bit slower than walking (2).
 - On a ladder, a new press of Alt with left or right jumps off to that side. That ladder cannot be grabbed again until landing.
 - A living, fully visible monster that touches the player's body costs a random value from `MonsterType.damage`. The player is then safe for 1.5 seconds and blinks between normal and half brightness; the `hit` face shows for the first 0.75 seconds.
+- That hit also pushes the player 30 pixels away from the monster in 0.45 seconds: a hop 15 pixels high that moves 20 pixels in 0.25 seconds, then a slide of 10 pixels in 0.2 seconds that slows down to a stop. The hop shows the jump image. The player keeps facing the same way. If both have the same center, the push is backwards.
+- Only a player standing or walking hops. A player in the air or lying prone moves the same 30 pixels without the hop: a jump or fall goes on, and a prone player keeps lying.
+- During the push the arrow keys and Alt do nothing, and it does not count as resting; after it, control is back. An attack goes on, and a new attack can start, also during the hop.
+- The push can throw the player off a platform, but never past the edges of the map. On a ladder there is no push, and a hit that brings HP to 0 does not push.
+- Every hit, also on a ladder and also the one that brings HP to 0, shows its damage above the player's head. The number floats up 30 pixels and fades out in 1 second. It stays where the hit happened, and always inside the window.
 - At 0 HP the player starts again at the starting point with full HP and MP, and loses EXP: 10% of what the current level needs, rounded, but never below 0 EXP. The level stays.
 - A kill gives `MonsterType.exp` once. Level 1 needs 100 EXP, and each next level 1.1 times the one before, rounded (100, 110, 121, 133, 146). There is no highest level.
 - A level up fills HP and MP and keeps the extra EXP.
