@@ -10,6 +10,7 @@ Explore a map, climb ladders, jump between platforms and fight snails.
 - **Player**: 50 HP and 50 MP; walk, jump, climb ladders, lie prone and attack, all animated; play as male or female
 - **Combat**: every swing deals a random 4-6 damage, on the ground or once per jump
 - **Levels**: kills give EXP, and a level up fills HP and MP; dying costs some EXP
+- **Dying**: a gravestone falls next to the character, and a window with an encouraging message lets you start again
 - **Recovery**: standing still, also on a ladder, gives 10 HP back every 10 seconds
 - **Text bar**: type a message and it shows in a speech bubble above the character; while you type, you can scroll through all your messages
 - **Monsters**: three types that walk around, hurt you and knock you back with a small hop and slide when they touch you (the HP you lost floats above you), chase you after being hit, and respawn
@@ -45,6 +46,7 @@ py -m venv .venv
 | Enter | Open the text bar; press again to send the message |
 | Mouse wheel, or Up / Down (while typing) | Scroll through the messages you sent |
 | Left click on the portrait | Switch between male and female |
+| Left click on OK (after dying) | Start again |
 | Esc | Close the text bar without sending, or quit the game when it is closed |
 
 While you are typing, the other keys do not move the character. The game goes on, so watch out for monsters.
@@ -68,20 +70,24 @@ maplefans/
     monsters.py         one entry per monster
     levels.py           EXP each level needs
     maps.py             one entry per map
+    death_messages.py   the messages shown after dying
   entities/
     entity.py           shared: position, size, direction
     player.py           player states
     monster.py          monster behavior
+    gravestone.py       the gravestone that falls after dying
   world/
     game_map.py         platforms, ladders, spawning
     physics.py          jumping, falling, landing
     combat.py           sword hits, EXP, damage and push from monsters
+    death_scene.py      what happens after dying, step by step
   ui/
     monster_hud.py      monster HP bars and name tags
     status_bar.py       the bar at the bottom: portrait, level, text bar, HP, MP, EXP
     speech_bubble.py    the message above the player
     damage_number.py    the HP lost in a hit, above the player
     chat_history.py     the sent messages, shown while typing
+    death_window.py     the scroll after dying: title, message and OK button
 tests/                  automated tests for the game rules
 maplethings/            images and music
 ```
@@ -97,7 +103,8 @@ flowchart TD
     C --> D["Check attack hits<br>world/combat.py"]
     D --> E["Move the monsters<br>entities/monster.py"]
     E --> G["Hurt the player if a monster touches them<br>world/combat.py"]
-    G --> F["Draw the map, monsters, player, speech bubble, damage number, latest messages and status bar<br>game.py, ui/"]
+    G --> H["After dying: move the gravestone, open the window<br>world/death_scene.py"]
+    H --> F["Draw the map, monsters, player, speech bubble, damage number, latest messages and status bar<br>game.py, ui/"]
     F --> A
 ```
 
@@ -132,7 +139,7 @@ flowchart TD
 
 ## Roadmap
 
-1. Hurt and death animations
+1. Hurt animation
 2. Sound and NPCs
 3. Quests, given by NPCs
 

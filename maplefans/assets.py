@@ -33,6 +33,15 @@ def load_faded_image(path: str, opacity: int) -> pygame.Surface:
     return image
 
 
+@lru_cache(maxsize=None)
+def load_sheet_image(path: str, box: tuple[int, int, int, int], background: tuple[int, int, int]) -> pygame.Surface:
+    """One part of an image that holds many. The background color becomes see-through."""
+    image = load_image(path).subsurface(box).copy()
+    with pygame.PixelArray(image) as pixels:
+        pixels.replace(background, (0, 0, 0, 0))
+    return image
+
+
 def frame_path(folder: str, animation: Animation, frame: int) -> str:
     return f"{folder}/{animation.action}_{frame}.png"
 

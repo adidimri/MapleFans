@@ -78,7 +78,7 @@ def test_deadly_hit_shows_its_number_where_it_happened(player, hold):
     player.x, player.hp = 400, 3
     player.take_damage(8, Direction.LEFT)
     hold(30)
-    assert player.x == 700
+    assert (player.x, player.state) == (400, PlayerState.DEAD)  # lies where the hit happened
     assert player.damage_number == DamageNumber(8, 424.5, 540, age=30)
 
 

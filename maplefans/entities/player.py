@@ -79,6 +79,7 @@ DAMAGE_RANGE = (4, 6)
 SAFE_TICKS = FPS * 3 // 2
 HURT_FACE_TICKS = FPS * 3 // 4
 HURT_FACE = "hit"
+DEAD_FACE = "cry"
 BLINK_TICKS = 5  # how long each shaded and each normal part of the blinking lasts
 BLINK_BRIGHTNESS = 50  # percent
 # A monster's hit pushes the player away: a small hop, then a slide that slows down to a stop.
@@ -114,6 +115,7 @@ class PlayerState(Enum):
     FALL = auto()
     CLIMB = auto()
     PRONE = auto()
+    DEAD = auto()  # lying on the ground; without HP in the air, the player falls first
 
 
 @dataclass
@@ -167,6 +169,10 @@ class Player(Entity):
         self.alert_ticks = 0
 
     @property
+    def alive(self) -> bool:
+        return self.hp > 0
+
+    @property
     def in_air(self) -> bool:
         return self.state in (PlayerState.JUMP, PlayerState.FALL)
 
@@ -185,6 +191,11 @@ class Player(Entity):
         self.alert_ticks = max(0, self.alert_ticks - 1)
         self.safe_ticks = max(0, self.safe_ticks - 1)
         self._update_damage_number()
+        if not self.alive:  # only falls, if still in the air
+            if self.in_air:
+                self._fly(Actions(), game_map)
+            self._animate()
+            return
         pushed = self.push_ticks > 0  # not resting, even in a frame the push moves less than a pixel
         if pushed:
             self._get_pushed(game_map)
@@ -360,7 +371,7 @@ class Player(Entity):
         self.momentum = None
         self.steering_locked = False
         self.air_attack_used = False
-        self.state = PlayerState.STAND
+        self.state = PlayerState.STAND if self.alive else PlayerState.DEAD
 
     def _walk(self, actions: Actions) -> None:
         if not physics.is_over(self.platform, self.x, self.width):
@@ -395,15 +406,18 @@ class Player(Entity):
     # Life
 
     def take_damage(self, damage: int, push: Direction | None = None) -> None:
-        """Lose HP and get pushed away, unless the player was hurt a moment ago. On a ladder there is no push."""
-        if self.safe_ticks > 0:
+        """Lose HP and get pushed away, unless the player was hurt a moment ago or is dead.
+
+        On a ladder there is no push, and neither is there at 0 HP.
+        """
+        if self.safe_ticks > 0 or not self.alive:
             return
         self.damage_number = DamageNumber(damage, self.x + self.width / 2, self.head_y)
-        self.hp -= damage
+        self.hp = max(0, self.hp - damage)
         self.safe_ticks = SAFE_TICKS
         self.rest_ticks = 0
-        if self.hp <= 0:
-            self._start_again()
+        if not self.alive:
+            self._die()
         elif push is not None and self.state is not PlayerState.CLIMB:
             self.push_direction = push
             self.push_ticks = PUSH_TICKS
@@ -426,14 +440,28 @@ class Player(Entity):
             self.rest_ticks = 0
             self.hp = min(self.max_hp, self.hp + RECOVER_HP)
 
-    def _start_again(self) -> None:
+    def _die(self) -> None:
+        """Lose EXP and lie down, or fall to the platform below first. Everything else ends."""
         self.exp = max(0, self.exp - exp_lost_by_dying(self.level))
-        self._restore()
-        self.x, platform = self.start
-        self.ladder = None
         self.push_ticks = 0
         self.attack_ticks = 0
         self.alert_ticks = 0
+        self.safe_ticks = 0
+        on_ground = not self.in_air and self.state is not PlayerState.CLIMB
+        if on_ground and physics.is_over(self.platform, self.x, self.width):
+            self.state = PlayerState.DEAD
+        else:
+            self.state = PlayerState.FALL
+            self.ladder = None
+            self.momentum = None
+            self.fall_speed = max(0, self.fall_speed)  # a jump stops rising
+        self._animate()
+
+    def start_again(self) -> None:
+        """Come back to life at the starting point."""
+        self._restore()
+        self.damage_number = None
+        self.x, platform = self.start
         self._land(platform)
         self.animator.play(STAND)
 
@@ -481,7 +509,7 @@ class Player(Entity):
             pass  # the swing was chosen in _start_swing
         elif self.in_air:
             self.animator.play(JUMP)
-        elif self.state is PlayerState.PRONE:
+        elif self.state in (PlayerState.PRONE, PlayerState.DEAD):
             self.animator.play(PRONE)
         elif self.state is PlayerState.WALK:
             self.animator.play(WALK)
@@ -521,8 +549,14 @@ class Player(Entity):
         return numbers[self.animator.position] if numbers else 0
 
     def image_path(self) -> str:
-        face = HURT_FACE if self.safe_ticks > SAFE_TICKS - HURT_FACE_TICKS else self.face
-        return assets.frame_path(self.image_folder(self.direction, self.sex, face), self.animator.animation, self.animator.frame)
+        folder = self.image_folder(self.direction, self.sex, self._shown_face)
+        return assets.frame_path(folder, self.animator.animation, self.animator.frame)
+
+    @property
+    def _shown_face(self) -> str:
+        if not self.alive:
+            return DEAD_FACE
+        return HURT_FACE if self.safe_ticks > SAFE_TICKS - HURT_FACE_TICKS else self.face
 
     def image_folder(self, direction: Direction, sex: Sex, face: str) -> str:
         return f"characters/{direction.value}/{sex.value}/{self.clothes}/{face}/0"
@@ -533,6 +567,8 @@ class Player(Entity):
         for sex in Sex:
             for direction, animation, face in product(Direction, animations, (self.face, HURT_FACE)):
                 assets.preload(self.image_folder(direction, sex, face), animation)
+            for direction, animation in product(Direction, (JUMP, PRONE)):
+                assets.preload(self.image_folder(direction, sex, DEAD_FACE), animation)
 
 
 def _push_distance(frames: int) -> int:

@@ -79,6 +79,8 @@ def test_dying_costs_a_tenth_of_the_level_but_never_the_level(player, level, exp
     player.level, player.exp, player.hp, player.mp = level, exp, 1, 3
     player.take_damage(5)
     assert (player.level, player.exp) == (level, left)
+    player.start_again()
+    assert (player.level, player.exp) == (level, left)
     assert (player.hp, player.mp) == (50, 50)
 
 

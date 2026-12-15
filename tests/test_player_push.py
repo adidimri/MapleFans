@@ -271,7 +271,7 @@ def test_deadly_hit_leaves_no_push(player, hold):
     player.x, player.hp = 400, 1
     hurt_player(player, [monster_beside(player, RIGHT)])
     hold(20)
-    assert (player.x, player.state, player.hp) == (700, PlayerState.STAND, 50)
+    assert (player.x, player.state, player.hp) == (400, PlayerState.DEAD, 0)
 
 
 def test_dying_during_a_push_ends_it(player, hold):
@@ -279,8 +279,9 @@ def test_dying_during_a_push_ends_it(player, hold):
     hold(5)
     player.safe_ticks = 0
     player.take_damage(50, LEFT)
+    x = player.x
     hold(20)
-    assert player.x == 700
+    assert (player.x, player.state) == (x, PlayerState.DEAD)
 
 
 def test_safe_player_is_not_pushed(player, hold):

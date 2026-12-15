@@ -38,14 +38,14 @@ Run from the project root, in PowerShell.
 
 Update this section when a feature is added.
 
-- **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders and ropes up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting. Male or female, only a difference in looks.
+- **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders and ropes up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting. At 0 HP a death scene plays, and then the player starts again. Male or female, only a difference in looks.
 - **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP and knocks them back with a small hop and slide.
-- **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, the HP lost in a hit above the player, HP bar and name tag on monsters that were hit.
+- **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, the HP lost in a hit above the player, HP bar and name tag on monsters that were hit, an old scroll after dying with the title "The Tale Is Not Over", a message and an OK button.
 - **Maps**: one map (`maps/1.jpg`) with platforms and two ropes.
 
 ## Roadmap
 
-1. Player hurt and death animations.
+1. Player hurt animation.
 2. Sound and NPCs: background music, characters to talk to.
 3. Quests, given by NPCs.
 
@@ -75,21 +75,25 @@ maplefans/
   data/monsters.py      one MonsterType per monster
   data/levels.py        EXP each level needs, EXP lost by dying
   data/maps.py          one MapData per map
-  entities/             entity.py (Entity, Direction), player.py, monster.py
+  data/death_messages.py  the 50 messages of the death window
+  entities/             entity.py (Entity, Direction), player.py, monster.py, gravestone.py
   world/game_map.py     GameMap: ladders, living monsters, spawning
   world/physics.py      gravity, landing
   world/combat.py       sword hits, EXP for kills, damage and push from touching monsters
+  world/death_scene.py  DeathScene: where the gravestone falls, the message, when the window opens
   ui/monster_hud.py     monster HP bar and name tag
   ui/status_bar.py      StatusBar: the bar at the bottom of the screen
   ui/speech_bubble.py   the message above the player
   ui/damage_number.py   the HP lost in a hit, above the player
   ui/chat_history.py    the sent messages above the text bar, while typing
+  ui/death_window.py    the look of the death window, and where its OK button is
 tests/
 ```
 
 Keep to these rules:
 
 - The player and each monster have one state (`PlayerState`, `MonsterState`) and one `Direction`. Do not add left/right flags.
+- `Player.alive` is only about HP. A dead player in the air has the state `FALL`, and `DEAD` once they lie on the ground. `Game.death_scene` exists from then until OK.
 - Attack, alert and push are timers next to the player's state, because they can overlap a jump or fall.
 - `update()` changes the game; `draw()` only draws.
 - No global map, and nothing loads or spawns on import.
@@ -118,7 +122,10 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - During the push the arrow keys and Alt do nothing, and it does not count as resting; after it, control is back. An attack goes on, and a new attack can start, also during the hop.
 - The push can throw the player off a platform, but never past the edges of the map. On a ladder there is no push, and a hit that brings HP to 0 does not push.
 - Every hit, also on a ladder and also the one that brings HP to 0, shows its damage above the player's head. The number floats up 30 pixels and fades out in 1 second. It stays where the hit happened, and always inside the window.
-- At 0 HP the player starts again at the starting point with full HP and MP, and loses EXP: 10% of what the current level needs, rounded, but never below 0 EXP. The level stays.
+- At 0 HP the player loses EXP, once: 10% of what the current level needs, rounded, but never below 0 EXP. The level stays. They lie down with the `cry` face. In the air or on a ladder or rope they first fall to the platform below.
+- Then a gravestone falls, spinning, with the same gravity as the player. Its base starts 150 pixels above the player's feet. It lands with dust 5 pixels past the player's feet, which point away from where they faced. If the platform ends there, it is pushed in over the legs, so it always stands completely on the platform.
+- Half a second after it lands, a window opens in the middle of the screen with one of the 50 messages, chosen at random once per death. Only a left click on OK closes it; Enter does not. The player is then at the starting point with full HP and MP.
+- While dead, the player cannot move or attack and gets no HP back. Typing, Escape and the portrait work as always. Monsters forget the chase, walk around and do no harm. Missing monsters still come back.
 - A kill gives `MonsterType.exp` once. Level 1 needs 100 EXP, and each next level 1.1 times the one before, rounded (100, 110, 121, 133, 146). There is no highest level.
 - A level up fills HP and MP and keeps the extra EXP.
 - Every 10 seconds of resting gives 10 HP back, up to full HP. Resting is standing still or hanging still on a ladder. Moving, jumping, attacking, lying prone or getting hit starts the 10 seconds again.
@@ -148,6 +155,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - Player: `characters/<left|right>/<sex>/<clothes>/<face>/0/<action>_<n>.png`
 - Player climbing: `ladder_<n>.png` and `rope_<n>.png` in the player folders, the same images in every face and both directions, because they show the back.
 - Monster: `monster/<left|right>/<name>/<action>_<n>.png`, with actions `move`, `stand`, `hit1`, `die1`
+- Gravestone: one sheet, `skills/death/PC Computer - MapleStory - Death Animation.png`, on magenta. The boxes of its images are in `entities/gravestone.py`.
 - Speech bubble: `skills/character talk/`, with corners `nw ne sw se`, edges `n e s w`, center `c` and `arrow`
 - Map: `maps/<n>.jpg`, except 2 and 35, which are `.png`.
 - About 16,500 files: never list or search this folder without a filter.
