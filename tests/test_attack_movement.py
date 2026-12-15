@@ -1,5 +1,8 @@
+import pytest
+
 from maplefans.data.maps import SNAIL_HILL
 from maplefans.entities.player import PlayerState
+from maplefans.settings import CLIMB_SPEED
 from maplefans.world.physics import standing_y
 
 GROUND_Y = standing_y(SNAIL_HILL.platforms[0])
@@ -59,4 +62,4 @@ def test_no_attacking_on_a_ladder(player, hold):
     height = player.y
     hold(5, up=True, attack=True)
     assert not player.attacking
-    assert player.y == height - 10
+    assert player.y == pytest.approx(height - 5 * CLIMB_SPEED)
