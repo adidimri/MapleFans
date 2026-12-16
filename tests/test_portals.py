@@ -126,10 +126,11 @@ def test_the_portal_works_only_from_its_own_platform(game):
     assert game.teleport is None
 
 
-def test_perion_portal_also_works_from_the_lower_piece_of_ground_next_to_it(game):
+def test_perion_portal_also_works_from_a_lower_piece_of_ground_of_the_slope(game):
     game.map = game.maps["perion"]
-    lip = PERION.platforms[8]
-    game.player.arrive(30, lip)
+    stand_at(game, PERION_PORTAL, -REACH)
+    assert game.player.platform is not PERION_PORTAL.platform
+    assert game.player.platform.y > PERION_PORTAL.platform.y
     press_up(game)
     assert game.teleport is not None
 
