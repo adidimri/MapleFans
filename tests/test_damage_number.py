@@ -6,9 +6,10 @@ import pytest
 
 from maplefans.data.maps import HENESYS
 from maplefans.data.monsters import RED_SNAIL
+from maplefans.entities.damage_number import DamageNumber
 from maplefans.entities.entity import Direction
 from maplefans.entities.monster import APPEAR_TICKS, Monster
-from maplefans.entities.player import DamageNumber, PlayerState
+from maplefans.entities.player import PlayerState
 from maplefans.ui import damage_number
 from maplefans.ui.damage_number import draw_damage_number
 from maplefans.world.combat import hurt_player
