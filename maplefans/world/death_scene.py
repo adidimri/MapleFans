@@ -23,7 +23,8 @@ GAP = 5  # between the lying player's feet or head and the gravestone
 class DeathScene:
     def __init__(self, player: Player, rng: random.Random, platforms: tuple[Platform, ...]) -> None:
         self.message = rng.choice(DEATH_MESSAGES)
-        self.gravestone = Gravestone(gravestone_x(player, platforms), player.y + player.height)
+        x = gravestone_x(player, platforms)
+        self.gravestone = Gravestone(x, gravestone_ground(player, platforms, x))
         self.ticks_since_landing = 0
 
     @property
@@ -54,6 +55,14 @@ def gravestone_x(player: Player, platforms: tuple[Platform, ...]) -> float:
         if least <= x <= most:
             return x
     return min(max(head, least), most)
+
+
+def gravestone_ground(player: Player, platforms: tuple[Platform, ...], x: float) -> float:
+    """Where the base of a stone at `x` lands: the player's feet, moved as much lower or higher as the
+    lowest piece of the ground under the stone's base is, so that it never floats."""
+    under = [piece.y for piece in physics.pieces(platforms, player.platform)
+             if piece.left - 25 < x + gravestone.WIDTH and x < piece.right + 24]
+    return player.y + player.height + max(under, default=player.platform.y) - player.platform.y
 
 
 def _stone_room(platforms: tuple[Platform, ...], platform: Platform) -> tuple[int, int]:

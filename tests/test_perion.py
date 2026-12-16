@@ -255,6 +255,30 @@ def test_a_gravestone_on_the_slope_falls_next_to_the_feet_as_on_open_ground(play
     assert gravestone_x(player, PERION.platforms) == expected
 
 
+def rock_under(x: float) -> list[Platform]:
+    """The pieces of the top ground whose rock is under a stone at `x`."""
+    return [p for p in TOP if p.left - 25 < x + gravestone.WIDTH and x < p.right + 24]
+
+
+@pytest.mark.parametrize("facing", [Direction.LEFT, Direction.RIGHT])
+def test_a_gravestone_on_the_slope_lands_on_the_lowest_ground_under_it(player, facing):
+    player.direction = facing
+    for x in range(TOP[0].left - player.width, TOP[-1].right + 1, 3):
+        stand_on(player, physics.piece_under(TOP, x + player.width / 2), x)
+        scene = DeathScene(player, random.Random(1), PERION.platforms)
+        stone = scene.gravestone
+        lowest = max(p.y for p in rock_under(stone.x))
+        assert stone.landing_y + stone.height == player.y + player.height + lowest - player.platform.y
+        assert TOP[0].left <= stone.x and stone.x + stone.width <= TOP[-1].right
+
+
+def test_under_the_portal_the_stone_lands_lower_than_the_feet_on_the_lower_side(player):
+    stand_on(player, physics.piece_under(TOP, 164.5), 140)
+    player.direction = Direction.RIGHT  # the feet point left, down the slope
+    stone = DeathScene(player, random.Random(1), PERION.platforms).gravestone
+    assert stone.landing_y + stone.height > player.y + player.height
+
+
 @pytest.mark.parametrize("facing", [Direction.LEFT, Direction.RIGHT])
 @pytest.mark.parametrize("x", [1201, 1220, 1240, 1256])
 def test_a_gravestone_on_the_tiny_piece_on_the_right_stands_on_its_rock(player, facing, x):
