@@ -5,7 +5,7 @@ import pytest
 
 from maplefans.controls import Actions
 from maplefans.data.death_messages import DEATH_MESSAGES
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.data.maps import HENESYS, Platform
 from maplefans.data.monsters import RED_SNAIL, SNAIL
 from maplefans.entities import gravestone
 from maplefans.entities.entity import Direction
@@ -14,11 +14,11 @@ from maplefans.entities.monster import APPEAR_TICKS, Monster, MonsterState
 from maplefans.entities.player import JUMP, PRONE, Player, PlayerState, Sex
 from maplefans.settings import MAP_LEFT_EDGE, MAP_RIGHT_EDGE, SCREEN_SIZE
 from maplefans.world.combat import attack_monsters, hurt_player
-from maplefans.world.death_scene import GAP, LYING_FEET, DeathScene
+from maplefans.world.death_scene import GAP, LYING_FEET, LYING_HEAD, DeathScene
 from maplefans.world.physics import is_over, standing_y
 
-GROUND = SNAIL_HILL.platforms[0]
-LADDER = SNAIL_HILL.ladders[0]
+GROUND = HENESYS.platforms[0]
+LADDER = HENESYS.ladders[0]
 ALL_KEYS = {"left": True, "right": True, "up": True, "down": True, "jump": True, "attack": True}
 
 
@@ -61,7 +61,7 @@ def test_exp_is_lost_once_at_the_moment_of_death(player, hold):
     for _ in range(200):
         player.take_damage(50)
         hold(1)
-    player.start_again()
+    player.start_again(700, GROUND)
     assert (player.level, player.exp) == (1, 35)
 
 
@@ -92,7 +92,7 @@ def test_player_who_dies_on_a_ladder_falls_first(player, hold):
 
 
 def test_player_who_just_walked_off_a_platform_falls_first(player, hold):
-    platform = SNAIL_HILL.platforms[3]
+    platform = HENESYS.platforms[3]
     player.x, player.y, player.platform = platform.right, standing_y(platform), platform
     hold(1, right=True)
     assert player.state is PlayerState.WALK and not is_over(platform, player.x, player.width)
@@ -102,7 +102,7 @@ def test_player_who_just_walked_off_a_platform_falls_first(player, hold):
 
 
 def test_dying_ends_the_swing(player, hold):
-    monster = Monster(SNAIL, GROUND, random.Random(1))
+    monster = Monster(SNAIL, GROUND, random.Random(1), (GROUND,))
     monster.x = player.x
     hold(5, attack=True)
     player.take_damage(50)
@@ -146,8 +146,8 @@ def test_start_again_leaves_nothing_of_the_old_life(player, hold, death):
     player.mp = 12
     player.take_damage(50)
     fall_to_the_ground(player, hold)
-    player.start_again()
-    fresh = Player(*player.start)
+    player.start_again(700, GROUND)
+    fresh = Player(700, GROUND)
     hold(1)
     # Same as a player who was never hurt, except for the last swing, which is over.
     old = {"rng", "animator", "attack", "swing_damage", "hit_by_swing", "direction", "rest_ticks"}
@@ -156,14 +156,14 @@ def test_start_again_leaves_nothing_of_the_old_life(player, hold, death):
     assert player.rest_ticks == 1 and player.animator.animation.action == "stand1"
     assert "/default/" in player.image_path()
     hold(10, right=True)
-    assert player.x == player.start[0] + 20
+    assert player.x == 700 + 20
 
 
 # The monsters
 
 
 def test_monsters_do_not_hurt_a_dead_player(player, hold):
-    monster = Monster(RED_SNAIL, GROUND, random.Random(1))
+    monster = Monster(RED_SNAIL, GROUND, random.Random(1), (GROUND,))
     monster.age = APPEAR_TICKS
     player.take_damage(50)
     for _ in range(200):
@@ -226,7 +226,7 @@ def test_gravestone_falls_spinning_and_lands_once():
 
 def stone_next_to(player, platform) -> Gravestone:
     player.platform, player.y = platform, standing_y(platform)
-    return DeathScene(player, random.Random(1)).gravestone
+    return DeathScene(player, random.Random(1), (platform,)).gravestone
 
 
 @pytest.mark.parametrize("direction", Direction)
@@ -241,7 +241,7 @@ def test_gravestone_lands_just_past_the_players_feet(player, direction):
 
 
 @pytest.mark.parametrize("direction", Direction)
-def test_gravestone_is_pushed_onto_the_platform_over_the_legs(player, direction):
+def test_gravestone_goes_past_the_head_when_there_is_no_room_past_the_feet(player, direction):
     """At the end of a platform there is no room past the feet."""
     player.direction = direction
     if direction is Direction.RIGHT:  # the feet point left, toward the left end
@@ -249,14 +249,36 @@ def test_gravestone_is_pushed_onto_the_platform_over_the_legs(player, direction)
     else:
         player.x = GROUND.right - player.width - 10
     stone = stone_next_to(player, GROUND)
-    if direction is Direction.RIGHT:
-        assert stone.x == GROUND.left
+    if direction is Direction.RIGHT:  # the head points right
+        assert stone.x == player.x + player.width + LYING_HEAD + GAP
     else:
-        assert stone.x + stone.width == GROUND.right
+        assert stone.x + stone.width == player.x - LYING_HEAD - GAP
+    assert stone.landing_y + stone.height == player.y + player.height  # at the feet, as on any flat ground
 
 
 @pytest.mark.parametrize("direction", Direction)
-@pytest.mark.parametrize("platform", SNAIL_HILL.platforms, ids=lambda platform: f"{platform.left}-{platform.y}")
+def test_gravestone_is_pushed_in_over_the_body_when_there_is_no_room_on_either_side(player, direction):
+    narrow = Platform(500, 560, 608, 0)
+    player.direction = direction
+    player.x = 506
+    stone = stone_next_to(player, narrow)
+    if direction is Direction.RIGHT:  # pushed in from the end on the side of the head
+        assert stone.x + stone.width == narrow.right
+    else:
+        assert stone.x == narrow.left
+
+
+def test_gravestone_on_ground_narrower_than_itself_stands_on_the_whole_rock(player):
+    tiny = Platform(1250, 1256, 460, 0)  # rock from 1225 to 1280
+    player.x = 1201
+    for direction in Direction:
+        player.direction = direction
+        stone = stone_next_to(player, tiny)
+        assert 1225 <= stone.x and stone.x + stone.width <= 1280
+
+
+@pytest.mark.parametrize("direction", Direction)
+@pytest.mark.parametrize("platform", HENESYS.platforms, ids=lambda platform: f"{platform.left}-{platform.y}")
 def test_gravestone_never_floats_and_never_leaves_the_screen(player, platform, direction):
     player.direction = direction
     for x in range(max(MAP_LEFT_EDGE, platform.left - player.width), min(MAP_RIGHT_EDGE, platform.right) + 1):
@@ -264,11 +286,14 @@ def test_gravestone_never_floats_and_never_leaves_the_screen(player, platform, d
         stone = stone_next_to(player, platform)
         assert platform.left <= stone.x and stone.x + stone.width <= platform.right
         assert 0 <= stone.x and stone.x + stone.width <= SCREEN_SIZE[0]
-        # Past the feet, or else pushed in from the end of the platform on the side of the feet.
+        assert stone.landing_y + stone.height == player.y + player.height
+        # Past the feet, or else past the head, or else pushed in from the end on the side of the head.
         if direction is Direction.RIGHT:
-            assert stone.x + stone.width == player.x - LYING_FEET - GAP or stone.x == platform.left
+            assert stone.x + stone.width == player.x - LYING_FEET - GAP \
+                or stone.x == player.x + player.width + LYING_HEAD + GAP or stone.x + stone.width == platform.right
         else:
-            assert stone.x == player.x + player.width + LYING_FEET + GAP or stone.x + stone.width == platform.right
+            assert stone.x == player.x + player.width + LYING_FEET + GAP \
+                or stone.x + stone.width == player.x - LYING_HEAD - GAP or stone.x == platform.left
 
 
 def test_gravestone_images_stand_on_one_spot():
@@ -285,7 +310,7 @@ def test_gravestone_images_stand_on_one_spot():
 
 def test_window_opens_half_a_second_after_the_landing(player):
     player.take_damage(50)
-    scene = DeathScene(player, random.Random(1))
+    scene = DeathScene(player, random.Random(1), HENESYS.platforms)
     while not scene.gravestone.landed:
         assert not scene.window_open
         scene.update()
@@ -304,10 +329,11 @@ def test_there_are_50_different_messages():
 
 def test_message_is_random_and_stays_the_same(player):
     rng = random.Random(1)
-    scenes = [DeathScene(player, rng) for _ in range(1000)]
+    scenes = [DeathScene(player, rng, HENESYS.platforms) for _ in range(1000)]
     assert {scene.message for scene in scenes} == set(DEATH_MESSAGES)
     message = scenes[0].message
     for _ in range(300):
         scenes[0].update()
         assert scenes[0].message == message
-    assert DeathScene(player, random.Random(7)).message == DeathScene(player, random.Random(7)).message
+    assert (DeathScene(player, random.Random(7), HENESYS.platforms).message
+            == DeathScene(player, random.Random(7), HENESYS.platforms).message)

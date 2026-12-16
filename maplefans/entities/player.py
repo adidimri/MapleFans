@@ -13,7 +13,8 @@ from maplefans.data.levels import exp_lost_by_dying, exp_needed
 from maplefans.data.maps import ClimbKind, Ladder, Platform
 from maplefans.entities.entity import Direction, Entity
 from maplefans.settings import (
-    CLIMB_SPEED, FPS, JUMP_SPEED, LADDER_JUMP_SPEED, LADDER_TOP_REACH, MAP_LEFT_EDGE, MAP_RIGHT_EDGE,
+    CLIMB_SPEED, FPS, JUMP_SPEED, LADDER_JUMP_SPEED, LADDER_TOP_REACH, MAP_LEFT_EDGE, MAP_RIGHT_EDGE, STANDING_HEIGHT,
+    STEP_HEIGHT,
 )
 from maplefans.world import physics
 from maplefans.world.game_map import GameMap
@@ -137,7 +138,6 @@ class Player(Entity):
         self.face = face
         self.rng = rng or random.Random()
         self.state = PlayerState.STAND
-        self.start = (x, platform)  # where the player comes back after dying
         self.max_hp = MAX_HP
         self.hp = MAX_HP
         self.max_mp = MAX_MP
@@ -181,6 +181,14 @@ class Player(Entity):
         return self.attack_ticks > 0
 
     @property
+    def can_use_portal(self) -> bool:
+        """True when Up may take the player through a portal: standing or walking, or in the hop of a push."""
+        if not self.alive or self.attacking:
+            return False
+        in_hop = self.push_ticks > 0 and self.push_hops and self.state is PlayerState.JUMP
+        return self.state in (PlayerState.STAND, PlayerState.WALK) or in_hop
+
+    @property
     def sword_hits(self) -> bool:
         """True while the image on screen is the one that deals damage."""
         return self.attacking and self.animator.position == self.attack.hit_position
@@ -215,20 +223,21 @@ class Player(Entity):
         """Move away from the monster for one frame. The keys do not move the player meanwhile."""
         done = PUSH_TICKS - self.push_ticks
         self.push_ticks -= 1
-        self.x += (_push_distance(done + 1) - _push_distance(done)) * self.push_direction.sign
+        self._move_x((_push_distance(done + 1) - _push_distance(done)) * self.push_direction.sign, game_map)
         self._stay_on_map()
         if self.push_hops and done < PUSH_HOP_TICKS:
-            self._hop(done + 1)
+            self._hop(done + 1, game_map)
         elif self.in_air:
             self._fly(Actions(), game_map)
-        elif not physics.is_over(self.platform, self.x, self.width):
-            self.momentum = self.push_direction
-            self.state = PlayerState.FALL
-        elif self.state is PlayerState.WALK:
+        elif self._keep_footing(game_map, self.push_direction) and self.state is PlayerState.WALK:
             self.state = PlayerState.STAND
 
-    def _hop(self, frames: int) -> None:
-        """The height after this many frames of the hop. It lands where it started, or falls past an edge."""
+    def _hop(self, frames: int, game_map: GameMap) -> None:
+        """The height after this many frames of the hop, above the piece of ground under the player.
+        It lands on that piece, or falls past an edge."""
+        step = physics.next_step(game_map.data.platforms, self.platform, self.x, self.width)
+        if step is not None:
+            self.platform = step
         ground = physics.standing_y(self.platform)
         if frames < PUSH_HOP_TICKS:
             part = frames / PUSH_HOP_TICKS
@@ -263,7 +272,7 @@ class Player(Entity):
         if self.in_air:
             self._fly(actions, game_map)
         if not self.in_air and not self.attacking:
-            self._walk(actions)
+            self._walk(actions, game_map)
 
     def _climb(self, game_map: GameMap, step: float) -> None:
         if self.state is not PlayerState.CLIMB:
@@ -327,26 +336,32 @@ class Player(Entity):
         self.fall_speed = -LADDER_JUMP_SPEED
 
     def _drop(self, game_map: GameMap) -> None:
-        """Fall through the platform, if there is another one below."""
+        """Fall through the platform, if there is another one below. A piece of ground next to it,
+        a small step lower, is the same ground and does not count."""
         platforms = game_map.data.platforms
-        if any(p.y > self.platform.y and physics.is_over(p, self.x, self.width) for p in platforms):
+        if any(p.y > self.platform.y + STEP_HEIGHT and physics.is_over(p, self.x, self.width) for p in platforms):
             self.dropped_from = self.platform
             self.state = PlayerState.FALL
 
     def _fly(self, actions: Actions, game_map: GameMap) -> None:
         """Jump or fall for one frame."""
-        self._steer(actions)
+        self._steer(actions, game_map)
         before = self.y
         self.y, self.fall_speed = physics.fly(self.y, self.fall_speed)
         if self.fall_speed < 0:
             return
         self.state = PlayerState.FALL
-        platforms = tuple(p for p in game_map.data.platforms if p is not self.dropped_from)
+        platforms = tuple(p for p in game_map.data.platforms if not self._dropping_through(p))
         platform = physics.find_landing(platforms, self.x, before, self.y, self.width)
         if platform is not None:
             self._land(platform)
 
-    def _steer(self, actions: Actions) -> None:
+    def _dropping_through(self, platform: Platform) -> bool:
+        """The platform the player dropped from, and the pieces of ground next to it, are not landed on."""
+        dropped = self.dropped_from
+        return dropped is not None and abs(platform.y - dropped.y) <= STEP_HEIGHT
+
+    def _steer(self, actions: Actions, game_map: GameMap) -> None:
         """Move sideways in the air: full speed forward, half speed when facing back."""
         if self.momentum is None:
             return
@@ -360,7 +375,7 @@ class Player(Entity):
         else:
             return
         if not self.steering_locked:
-            self.x += speed * self.momentum.sign
+            self._move_x(speed * self.momentum.sign, game_map)
 
     def _land(self, platform: Platform) -> None:
         self.y = physics.standing_y(platform)
@@ -373,16 +388,33 @@ class Player(Entity):
         self.air_attack_used = False
         self.state = PlayerState.STAND if self.alive else PlayerState.DEAD
 
-    def _walk(self, actions: Actions) -> None:
-        if not physics.is_over(self.platform, self.x, self.width):
-            self.momentum = self.direction
-            self.state = PlayerState.FALL
-        elif actions.right or actions.left:
+    def _walk(self, actions: Actions, game_map: GameMap) -> None:
+        if not self._keep_footing(game_map, self.direction):
+            return
+        if actions.right or actions.left:
             self.direction = Direction.RIGHT if actions.right else Direction.LEFT
-            self.x += self.speed * self.direction.sign
+            self._move_x(self.speed * self.direction.sign, game_map)
             self.state = PlayerState.WALK
         elif self.state is PlayerState.WALK:
             self.state = PlayerState.STAND
+
+    def _keep_footing(self, game_map: GameMap, momentum: Direction) -> bool:
+        """Step up or down onto the next piece of ground, or start falling when off the platform.
+        Returns False when falling."""
+        step = physics.next_step(game_map.data.platforms, self.platform, self.x, self.width)
+        if step is not None:
+            self.platform = step
+            self.y = physics.standing_y(step)
+        elif not physics.is_over(self.platform, self.x, self.width):
+            self.momentum = momentum
+            self.state = PlayerState.FALL
+            return False
+        return True
+
+    def _move_x(self, distance: float, game_map: GameMap) -> None:
+        """Move sideways, but not into a wall."""
+        feet = self.y + STANDING_HEIGHT
+        self.x = physics.stop_at_walls(game_map.data.walls, self.x, self.x + distance, feet, self.width)
 
     # Attacking
 
@@ -457,11 +489,32 @@ class Player(Entity):
             self.fall_speed = max(0, self.fall_speed)  # a jump stops rising
         self._animate()
 
-    def start_again(self) -> None:
-        """Come back to life at the starting point."""
+    def start_again(self, x: float, platform: Platform) -> None:
+        """Come back to life at the starting point of the map."""
         self._restore()
         self.damage_number = None
-        self.x, platform = self.start
+        self.x = x
+        self._land(platform)
+        self.animator.play(STAND)
+
+    # Portals
+
+    def enter_portal(self) -> None:
+        """Step into a portal: a push ends at once, and the rest time starts again."""
+        self.push_ticks = 0
+        self.rest_ticks = 0
+
+    def wait_in_portal(self, game_map: GameMap) -> None:
+        """One frame of the fade: no keys, and it does not count as resting."""
+        self.update(Actions(), game_map)
+        self.rest_ticks = 0
+
+    def arrive(self, x: float, platform: Platform) -> None:
+        """Stand at the portal of another map, facing the same way as when going in. The damage
+        number of a hit on the other map is gone."""
+        self.x = x
+        self.ladder = None
+        self.damage_number = None
         self._land(platform)
         self.animator.play(STAND)
 

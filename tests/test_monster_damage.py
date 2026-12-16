@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.data.maps import HENESYS
 from maplefans.data.monsters import BLUE_SNAIL, RED_SNAIL, SNAIL
 from maplefans.entities.entity import Direction
 from maplefans.entities.monster import APPEAR_TICKS, Monster
@@ -10,7 +10,7 @@ from maplefans.world.combat import BODY_INSET, hurt_player
 
 
 def monster_at(x: float, kind=SNAIL) -> Monster:
-    monster = Monster(kind, SNAIL_HILL.platforms[0], random.Random(1))
+    monster = Monster(kind, HENESYS.platforms[0], random.Random(1), (HENESYS.platforms[0],))
     monster.x = x
     monster.age = APPEAR_TICKS  # fully visible
     return monster

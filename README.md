@@ -1,7 +1,7 @@
 # MapleFans
 
 A small MapleStory fan game written in Python with pygame.
-Explore a map, climb ladders, jump between platforms and fight snails.
+Explore two maps, climb ladders and ropes, jump between platforms and fight snails.
 
 > **Status:** in active development. See the [roadmap](#roadmap) for what comes next.
 
@@ -14,7 +14,7 @@ Explore a map, climb ladders, jump between platforms and fight snails.
 - **Recovery**: standing still, also on a ladder, gives 10 HP back every 10 seconds
 - **Text bar**: type a message and it shows in a speech bubble above the character; while you type, you can scroll through all your messages
 - **Monsters**: three types that walk around, hurt you and knock you back with a small hop and slide when they touch you (the HP you lost floats above you), chase you after being hit, and respawn
-- **Map**: one map with platforms at different heights and two ladders
+- **Maps**: Henesys and Perion, with platforms at different heights, ropes, and in Perion rock steps and small steps on the top ground. A portal on each map takes you to the other one with a fade to black; both maps keep their monsters while you are away
 
 | Monster | HP | Damage | EXP |
 | --- | --- | --- | --- |
@@ -37,7 +37,8 @@ py -m venv .venv
 | Key | Action |
 | --- | --- |
 | Left / Right | Walk |
-| Up / Down | Climb ladder |
+| Up / Down | Climb ladder or rope |
+| Up (at a portal) | Go to the other map |
 | Down (on the ground) | Lie prone |
 | Alt | Jump |
 | Down + Alt | Drop to the platform below |
@@ -61,7 +62,7 @@ The game is split into small modules with one job each.
 main.py                 starts the game
 maplefans/
   settings.py           screen size, FPS, physics numbers
-  game.py               window and main loop
+  game.py               window, main loop, all maps, the fade between them
   controls.py           turns keys into actions
   chat.py               typing a message
   assets.py             loads each image once
@@ -69,7 +70,7 @@ maplefans/
   data/
     monsters.py         one entry per monster
     levels.py           EXP each level needs
-    maps.py             one entry per map
+    maps.py             one entry per map, with its portals and walls
     death_messages.py   the messages shown after dying
   entities/
     entity.py           shared: position, size, direction
@@ -78,7 +79,9 @@ maplefans/
     gravestone.py       the gravestone that falls after dying
   world/
     game_map.py         platforms, ladders, spawning
-    physics.py          jumping, falling, landing
+    physics.py          jumping, falling, landing, small steps, walls
+    portals.py          who can use a portal, where they arrive, the fade
+    portal_light.py     the look of a portal, drawn in code
     combat.py           sword hits, EXP, damage and push from monsters
     death_scene.py      what happens after dying, step by step
   ui/
@@ -98,13 +101,13 @@ The game runs at 60 frames per second. `Game` in `game.py` repeats these steps:
 
 ```mermaid
 flowchart TD
-    A["Read the keys<br>controls.py, chat.py"] --> B["Remove dead monsters, spawn new ones<br>world/game_map.py"]
-    B --> C["Move the player<br>entities/player.py, world/physics.py"]
+    A["Read the keys<br>controls.py, chat.py"] --> B["Remove dead monsters, spawn new ones, on every map<br>world/game_map.py"]
+    B --> C["Move the player, or go on with the fade and change the map<br>entities/player.py, world/physics.py, world/portals.py"]
     C --> D["Check attack hits<br>world/combat.py"]
-    D --> E["Move the monsters<br>entities/monster.py"]
+    D --> E["Move the monsters of every map<br>entities/monster.py"]
     E --> G["Hurt the player if a monster touches them<br>world/combat.py"]
     G --> H["After dying: move the gravestone, open the window<br>world/death_scene.py"]
-    H --> F["Draw the map, monsters, player, speech bubble, damage number, latest messages and status bar<br>game.py, ui/"]
+    H --> F["Draw the map, monsters, player, speech bubble, damage number, latest messages, status bar and the fade<br>game.py, ui/"]
     F --> A
 ```
 

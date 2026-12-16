@@ -9,6 +9,7 @@ from maplefans.data.maps import Platform
 from maplefans.data.monsters import MonsterType
 from maplefans.entities.entity import Direction, Entity
 from maplefans.settings import FPS
+from maplefans.world import physics
 
 WANDER_SECONDS = (3, 7)
 CHASE_TICKS = 30 * FPS
@@ -31,13 +32,20 @@ class MonsterState(Enum):
 
 
 class Monster(Entity):
-    def __init__(self, kind: MonsterType, platform: Platform, rng: random.Random) -> None:
+    def __init__(self, kind: MonsterType, platform: Platform, rng: random.Random,
+                 platforms: tuple[Platform, ...]) -> None:
+        """A new monster somewhere on `platform`. It walks the whole ground that `platform` is a piece
+        of, out of the map's `platforms`, up and down its small steps."""
         super().__init__(
             rng.randint(platform.left, platform.right), platform.y - kind.height,
             kind.width, kind.height, kind.stand,
         )
         self.kind = kind
-        self.platform = platform
+        self.home = platform  # where it appeared: it takes one of that platform's spawn slots
+        self.ground = physics.pieces(platforms, platform)
+        self.left, self.right = self.ground[0].left, self.ground[-1].right
+        self.platform = platform  # the piece of ground it stands on
+        self._follow_ground()
         self.hp = kind.hp
         self.rng = rng
         self.state = MonsterState.STAND
@@ -94,15 +102,21 @@ class Monster(Entity):
             self._chase(player_x)
         elif self.alive:
             self._wander()
+        self._follow_ground()
         self.animator.advance()
+
+    def _follow_ground(self) -> None:
+        """Stand on the piece of ground under the middle of the monster."""
+        self.platform = physics.piece_under(self.ground, self.x + self.width / 2)
+        self.y = self.platform.y - self.height
 
     def _recover(self) -> None:
         self.hurt_ticks -= 1
         push = self.direction.opposite
         if self.hurt_ticks >= HURT_TICKS - KNOCKBACK_TICKS:
-            if push is Direction.RIGHT and self.x < self.platform.right:
+            if push is Direction.RIGHT and self.x < self.right:
                 self.x += 1
-            elif push is Direction.LEFT and self.x > self.platform.left:
+            elif push is Direction.LEFT and self.x > self.left:
                 self.x -= 1
         if self.hurt_ticks < 0:  # not 0, so the hurt image is drawn for all HURT_TICKS frames
             self.state = MonsterState.CHASE
@@ -114,11 +128,11 @@ class Monster(Entity):
             self.direction = Direction.RIGHT
         elif abs(self.x - (player_x + CHASE_OVERSHOOT)) < CHASE_TURN_DISTANCE:
             self.direction = Direction.LEFT
-        if self.x < self.platform.left:
-            self.x = self.platform.left
+        if self.x < self.left:
+            self.x = self.left
             self.direction = Direction.RIGHT
-        elif self.x > self.platform.right:
-            self.x = self.platform.right
+        elif self.x > self.right:
+            self.x = self.right
             self.direction = Direction.LEFT
         self.x += step
 
@@ -132,11 +146,11 @@ class Monster(Entity):
             )
         if self.state is not MonsterState.WALK:
             return
-        if self.direction is Direction.RIGHT and self.x >= self.platform.right:
-            self.x = self.platform.right - EDGE_STEP_BACK
+        if self.direction is Direction.RIGHT and self.x >= self.right:
+            self.x = self.right - EDGE_STEP_BACK
             self._stop_or_turn()
-        elif self.direction is Direction.LEFT and self.x <= self.platform.left:
-            self.x = self.platform.left + EDGE_STEP_BACK
+        elif self.direction is Direction.LEFT and self.x <= self.left:
+            self.x = self.left + EDGE_STEP_BACK
             self._stop_or_turn()
         else:
             self.x += self.kind.speed * self.direction.sign
