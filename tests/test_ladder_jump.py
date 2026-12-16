@@ -31,13 +31,13 @@ def test_jumps_off_to_the_pressed_side(climber, hold, direction):
     assert (climber.state, climber.y) == (PlayerState.STAND, GROUND_Y)
 
 
-def test_jump_off_a_ladder_is_about_40_pixels_high(climber, hold):
+def test_jump_off_a_ladder_is_a_10_pixel_hop(climber, hold):
     height = highest = climber.y
     hold(1, jump=True, right=True)
     while climber.in_air:
         highest = min(highest, climber.y)
         hold(1, right=True)
-    assert 35 <= height - highest <= 45
+    assert height - highest == pytest.approx(10)
 
 
 @pytest.mark.parametrize("keys", [{"jump": True}, {"left": True}, {"right": True}])
@@ -79,3 +79,11 @@ def test_can_attack_after_jumping_off(climber, hold):
     hold(1, jump=True, right=True)
     hold(1, right=True, attack=True)
     assert climber.attacking
+
+
+def test_falls_straight_down_when_the_arrow_is_let_go(climber, hold):
+    hold(1, jump=True, right=True)
+    hold(1, right=True)
+    place = climber.x
+    hold(10)
+    assert climber.in_air and climber.x == place
