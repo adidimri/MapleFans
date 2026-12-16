@@ -226,7 +226,7 @@ def test_gravestone_falls_spinning_and_lands_once():
 
 def stone_next_to(player, platform) -> Gravestone:
     player.platform, player.y = platform, standing_y(platform)
-    return DeathScene(player, random.Random(1)).gravestone
+    return DeathScene(player, random.Random(1), (platform,)).gravestone
 
 
 @pytest.mark.parametrize("direction", Direction)
@@ -285,7 +285,7 @@ def test_gravestone_images_stand_on_one_spot():
 
 def test_window_opens_half_a_second_after_the_landing(player):
     player.take_damage(50)
-    scene = DeathScene(player, random.Random(1))
+    scene = DeathScene(player, random.Random(1), HENESYS.platforms)
     while not scene.gravestone.landed:
         assert not scene.window_open
         scene.update()
@@ -304,10 +304,11 @@ def test_there_are_50_different_messages():
 
 def test_message_is_random_and_stays_the_same(player):
     rng = random.Random(1)
-    scenes = [DeathScene(player, rng) for _ in range(1000)]
+    scenes = [DeathScene(player, rng, HENESYS.platforms) for _ in range(1000)]
     assert {scene.message for scene in scenes} == set(DEATH_MESSAGES)
     message = scenes[0].message
     for _ in range(300):
         scenes[0].update()
         assert scenes[0].message == message
-    assert DeathScene(player, random.Random(7)).message == DeathScene(player, random.Random(7)).message
+    assert (DeathScene(player, random.Random(7), HENESYS.platforms).message
+            == DeathScene(player, random.Random(7), HENESYS.platforms).message)

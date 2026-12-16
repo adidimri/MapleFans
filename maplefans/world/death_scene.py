@@ -18,7 +18,7 @@ GAP = 5  # between the lying player's feet and the gravestone
 
 
 class DeathScene:
-    def __init__(self, player: Player, rng: random.Random, platforms: tuple[Platform, ...] = ()) -> None:
+    def __init__(self, player: Player, rng: random.Random, platforms: tuple[Platform, ...]) -> None:
         self.message = rng.choice(DEATH_MESSAGES)
         self.gravestone = Gravestone(gravestone_x(player, platforms), player.y + player.height)
         self.ticks_since_landing = 0
@@ -33,7 +33,7 @@ class DeathScene:
         self.gravestone.update()
 
 
-def gravestone_x(player: Player, platforms: tuple[Platform, ...] = ()) -> float:
+def gravestone_x(player: Player, platforms: tuple[Platform, ...]) -> float:
     """Just past the lying player's feet, which point away from where they faced.
 
     If the ground ends there, it is pushed in to stand on it, over the legs. The ground is the
