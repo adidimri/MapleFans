@@ -502,10 +502,9 @@ class Player(Entity):
         self.update(Actions(), game_map)
         self.rest_ticks = 0
 
-    def arrive(self, x: float, platform: Platform, direction: Direction) -> None:
-        """Stand at the portal of another map."""
+    def arrive(self, x: float, platform: Platform) -> None:
+        """Stand at the portal of another map, facing the same way as when going in."""
         self.x = x
-        self.direction = direction
         self.ladder = None
         self._land(platform)
         self.animator.play(STAND)

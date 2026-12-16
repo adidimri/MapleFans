@@ -19,7 +19,7 @@ from maplefans.ui.status_bar import StatusBar, on_portrait
 from maplefans.world.combat import attack_monsters, hurt_player
 from maplefans.world.death_scene import DeathScene
 from maplefans.world.game_map import GameMap
-from maplefans.world.portals import Teleport, facing_into_map, portal_in_reach, way_back
+from maplefans.world.portals import Teleport, portal_in_reach, way_back
 
 
 class Game:
@@ -128,7 +128,7 @@ class Game:
         """Go through the portal: stand at the portal of the other map that leads back."""
         arrival = way_back(portal, self.map.data, MAPS)
         self.map = self.maps[portal.to]
-        self.player.arrive(arrival.x - self.player.width / 2, arrival.platform, facing_into_map(arrival))
+        self.player.arrive(arrival.x - self.player.width / 2, arrival.platform)
 
     def draw(self) -> None:
         self.map.draw(self.win)

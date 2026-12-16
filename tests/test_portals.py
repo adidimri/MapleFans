@@ -15,7 +15,7 @@ from maplefans.settings import SCREEN_SIZE
 from maplefans.world import portal_light
 from maplefans.world.game_map import RESPAWN_EVERY, GameMap
 from maplefans.world.physics import standing_y
-from maplefans.world.portals import FADE_TICKS, REACH, facing_into_map, portal_in_reach
+from maplefans.world.portals import FADE_TICKS, REACH, portal_in_reach
 
 HENESYS_PORTAL, PERION_PORTAL = HENESYS.portals[0], PERION.portals[0]
 UP = Actions(up=True)
@@ -34,8 +34,9 @@ def game(monkeypatch):
 
 
 def stand_at(game: Game, portal: Portal, distance: float = 0) -> None:
-    """Put the player on the portal's platform, with their middle this far from its center."""
-    game.player.arrive(portal.x + distance - game.player.width / 2, portal.platform, Direction.RIGHT)
+    """Put the player, facing right, on the portal's platform, with their middle this far from its center."""
+    game.player.arrive(portal.x + distance - game.player.width / 2, portal.platform)
+    game.player.direction = Direction.RIGHT
 
 
 def press_up(game: Game) -> None:
@@ -114,7 +115,7 @@ def test_at_the_right_edge_of_henesys_the_portal_is_still_in_reach(game):
 
 def test_the_portal_works_only_from_its_own_platform(game):
     above = HENESYS.platforms[4]  # 260 to 1250, right above the portal
-    game.player.arrive(HENESYS_PORTAL.x - game.player.width / 2, above, Direction.RIGHT)
+    game.player.arrive(HENESYS_PORTAL.x - game.player.width / 2, above)
     press_up(game)
     assert game.teleport is None
 
@@ -122,7 +123,7 @@ def test_the_portal_works_only_from_its_own_platform(game):
 def test_perion_portal_also_works_from_the_lower_piece_of_ground_next_to_it(game):
     game.map = game.maps["perion"]
     lip = PERION.platforms[8]
-    game.player.arrive(30, lip, Direction.RIGHT)
+    game.player.arrive(30, lip)
     press_up(game)
     assert game.teleport is not None
 
@@ -271,7 +272,7 @@ def test_up_at_a_portal_does_not_grab_a_rope(game):
     data = MapData("test", "", (ground,), 0, (Ladder(400, 300, 560, ClimbKind.ROPE),), (), 0,
                    portals=(Portal(424, ground, to="henesys"),))
     game.map = GameMap(data)
-    game.player.arrive(400, ground, Direction.RIGHT)
+    game.player.arrive(400, ground)
     game.player.attack_ticks = 5  # the portal cannot be used now
     for _ in range(10):
         game.update(UP)
@@ -370,21 +371,19 @@ def test_the_fade_restarts_the_rest_time(game):
 # Arriving
 
 
-@pytest.mark.parametrize("start, arrival, facing", [
-    (HENESYS_PORTAL, PERION_PORTAL, Direction.RIGHT),
-    (PERION_PORTAL, HENESYS_PORTAL, Direction.LEFT),
-])
-def test_the_player_arrives_standing_on_the_other_portal_facing_into_the_map(game, start, arrival, facing):
+@pytest.mark.parametrize("start, arrival", [(HENESYS_PORTAL, PERION_PORTAL), (PERION_PORTAL, HENESYS_PORTAL)])
+@pytest.mark.parametrize("facing", [Direction.LEFT, Direction.RIGHT])
+def test_the_player_arrives_standing_on_the_other_portal_facing_the_same_way(game, start, arrival, facing):
     game.map = game.maps["henesys" if start is HENESYS_PORTAL else "perion"]
     stand_at(game, start, 40)
-    game.player.direction = facing.opposite
+    game.player.direction = facing
     go_through(game)
     player = game.player
     assert game.map.data.name == start.to
     assert player.x + player.width / 2 == arrival.x
     assert (player.y, player.platform, player.state) == (standing_y(arrival.platform), arrival.platform,
                                                          PlayerState.STAND)
-    assert player.direction is facing is facing_into_map(arrival)
+    assert player.direction is facing
 
 
 def test_after_arriving_with_up_held_the_player_must_press_again(game):

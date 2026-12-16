@@ -1,8 +1,7 @@
 """Portals between maps: who can use one, and the fade to black that takes the player through."""
 from maplefans.data.maps import MapData, Portal
-from maplefans.entities.entity import Direction
 from maplefans.entities.player import Player
-from maplefans.settings import SCREEN_SIZE, STEP_HEIGHT
+from maplefans.settings import STEP_HEIGHT
 
 REACH = 60  # how far the middle of the player can be from the middle of a portal, left or right
 FADE_TICKS = 18  # to black, and the same again back from black
@@ -20,11 +19,6 @@ def portal_in_reach(player: Player, data: MapData) -> Portal | None:
 def way_back(portal: Portal, data: MapData, maps: dict[str, MapData]) -> Portal:
     """The portal of the other map that leads back to `data`: the player arrives there."""
     return next(other for other in maps[portal.to].portals if other.to == data.name)
-
-
-def facing_into_map(portal: Portal) -> Direction:
-    """A player arriving at a portal faces the middle of the screen."""
-    return Direction.LEFT if portal.x > SCREEN_SIZE[0] / 2 else Direction.RIGHT
 
 
 class Teleport:

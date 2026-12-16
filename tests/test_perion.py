@@ -48,7 +48,7 @@ def hold(player, perion):
 
 
 def stand_on(player: Player, platform: Platform, x: float) -> None:
-    player.arrive(x, platform, player.direction)
+    player.arrive(x, platform)
 
 
 def test_perion_starts_at_the_left_end_of_the_bottom_ground():

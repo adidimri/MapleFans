@@ -142,7 +142,7 @@ To add a map: put its picture in `maps/`, add a `MapData` in `data/maps.py` and 
 - A new press of Up uses a portal when the player's middle is at most 60 pixels (left or right) from its center, on its platform or a piece of ground next to it. Holding Up does nothing, also after arriving: the player has to let go and press again.
 - Up uses a portal while standing or walking, and during the whole push after a monster hit, also in its hop; the other arrow keys and Alt still do nothing during the push. Not in the air otherwise, lying prone, on a ladder or rope, during an attack, while dead or while typing. Up at a portal never grabs a ladder or rope.
 - Using a portal stops a push at once and starts the 10 seconds of resting again. The whole window fades to black in 0.3 seconds (18 frames), the map changes, and it fades back in 0.3 seconds. During the fade the player cannot move or attack, monsters cannot hurt them and it does not count as resting. Typing and the portrait work as always.
-- The player arrives standing at the center of the other map's portal, facing into the map (the middle of the screen). There is no safe time after it.
+- The player arrives standing at the center of the other map's portal, facing the same way as when they went in. There is no safe time after it.
 - HP, MP, EXP, level, the chat and the speech bubble stay the same in the other map.
 - Every map goes on living while the player is in another one: its monsters forget the chase, walk around, and missing ones come back. Coming back, the player finds them as that map left them.
 - Between two pieces of ground up to 15 pixels apart (`STEP_HEIGHT`), the player walks up or down without jumping or falling, also in a push.
