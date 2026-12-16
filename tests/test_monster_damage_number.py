@@ -12,7 +12,9 @@ from maplefans.entities.damage_number import DamageNumber
 from maplefans.entities.entity import Direction
 from maplefans.entities.monster import APPEAR_TICKS, Monster
 from maplefans.game import Game
-from maplefans.ui.damage_number import ABOVE_MONSTER, GAP, draw_damage_number, draw_monster_damage_number
+from maplefans.ui.damage_number import (
+    ABOVE_MONSTER, GAP, MONSTER_STYLE, _outlined_number, draw_damage_number, draw_monster_damage_number,
+)
 from maplefans.ui.monster_hud import draw_monster_hud
 from maplefans.world.combat import attack_monsters
 
@@ -185,7 +187,10 @@ def test_number_appears_above_the_hp_bar_and_floats_up_30_pixels():
     assert bar_top == 400 - ABOVE_MONSTER
     number = DamageNumber(7, monster.x + monster.width / 2, monster.y)
     start = drawn(number).get_bounding_rect()
-    assert start.bottom <= bar_top - GAP and abs(start.centerx - number.x) <= 2  # the shadow is on the right
+    image = _outlined_number(7, MONSTER_STYLE)
+    empty_below = image.get_height() - image.get_bounding_rect().bottom  # the font leaves space under the digits
+    assert start.bottom == bar_top - GAP - empty_below
+    assert abs(start.centerx - number.x) <= 2  # the shadow is on the right
     for age, height in ((30, 15), (59, 30)):
         area = drawn(DamageNumber(7, number.x, number.y, age)).get_bounding_rect()
         assert area.move(0, height).top == start.top
