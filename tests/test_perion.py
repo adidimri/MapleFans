@@ -134,6 +134,8 @@ def test_a_push_does_not_go_through_a_wall(player, hold):
     (120, 125, 666, 120),  # already partly in it, after falling off the step: no further
     (120, 110, 666, 110),  # but back out is fine
     (140, 130, 666, 140),  # the same from the other side
+    (130.8, 132.8, 666, 130.8),  # just fell off the step, middle less than half a pixel past the wall: left side
+    (130.8, 128.8, 666, 128.8),
     (100, 120, 608, 120),  # standing on top of the wall
     (100, 120, 600, 120),  # above it
     (100, 120, 667, 120),  # below it

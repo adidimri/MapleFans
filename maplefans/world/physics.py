@@ -77,7 +77,8 @@ def stop_at_walls(walls: tuple[Wall, ...], old_x: float, new_x: float, feet: flo
     for wall in walls:
         if not wall.top < feet <= wall.bottom:
             continue
-        if old_x + width / 2 <= wall.x:  # on its left side
+        # On its left side: the same edge as `is_over`, where a player falls off a step whose rock starts at the wall.
+        if old_x + width / 2 < wall.x + 0.5:
             new_x = min(new_x, max(old_x, wall.x - width))
         else:
             new_x = max(new_x, min(old_x, wall.x))
