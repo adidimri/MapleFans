@@ -87,6 +87,13 @@ def test_the_portals_lead_to_each_other():
     assert set(MAPS) == {"henesys", "perion"}
 
 
+@pytest.mark.parametrize("data", MAPS.values(), ids=lambda data: data.name)
+def test_every_portal_leads_to_a_map_with_a_portal_back(data):
+    for portal in data.portals:
+        assert portal.to in MAPS and MAPS[portal.to].name == portal.to
+        assert [back.to for back in MAPS[portal.to].portals].count(data.name) == 1
+
+
 def test_the_game_starts_in_henesys_with_both_maps_living(game):
     assert game.map is game.maps["henesys"]
     assert set(game.maps) == {"henesys", "perion"}

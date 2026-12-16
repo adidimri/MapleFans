@@ -105,6 +105,8 @@ def _side_by_side(end: int, pieces: tuple[tuple[int, int, int], ...]) -> tuple[P
     Each piece is (where its rock starts, y, spawn slots). A piece can be narrower than the player;
     then its `left` is bigger than its `right`, and the player is on it while their middle is over it."""
     starts = [start for start, _, _ in pieces] + [end]
+    if any(start >= after for start, after in zip(starts, starts[1:])):
+        raise ValueError(f"the pieces of ground must start further right each time, up to {end}: {starts}")
     return tuple(Platform(start + 25, starts[i + 1] - 24, y, slots) for i, (start, y, slots) in enumerate(pieces))
 
 

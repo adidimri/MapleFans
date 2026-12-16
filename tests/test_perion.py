@@ -4,6 +4,7 @@ import random
 import pytest
 
 from maplefans.controls import Actions
+from maplefans.data import maps
 from maplefans.data.maps import HENESYS, MAPS, PERION, Platform, Wall
 from maplefans.data.monsters import RED_SNAIL, SNAIL
 from maplefans.entities import gravestone
@@ -350,3 +351,14 @@ def test_a_hit_pushes_a_monster_across_the_narrow_pieces_of_the_slope(push):
         monster.update(None)
         assert stands_on_the_ground(monster)
     assert monster.x - start == KNOCKBACK_TICKS * push.sign
+
+
+@pytest.mark.parametrize("pieces, end", [
+    (((0, 100, 1), (100, 100, 0), (100, 101, 0)), 300),  # two pieces start at the same place
+    (((0, 100, 1), (200, 100, 0), (150, 101, 0)), 300),  # out of order
+    (((0, 100, 1), (200, 100, 0)), 200),  # the last one is 0 wide
+])
+def test_side_by_side_rejects_pieces_that_do_not_go_right(pieces, end):
+    # Such a piece would touch itself, and finding the whole ground would never end.
+    with pytest.raises(ValueError):
+        maps._side_by_side(end, pieces)
