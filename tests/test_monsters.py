@@ -145,3 +145,8 @@ def test_all_dead_monsters_are_removed_and_come_back():
 def test_map_with_too_few_slots_is_rejected():
     with pytest.raises(ValueError):
         MapData("x", "x.jpg", (Platform(0, 100, 500, 1),), 0, (), (SNAIL,), monster_count=2)
+
+
+def test_map_with_monster_slots_on_a_piece_narrower_than_the_player_is_rejected():
+    with pytest.raises(ValueError, match="too narrow"):
+        MapData("x", "x.jpg", (Platform(125, 81, 500, 1),), 0, (), (SNAIL,), monster_count=1)

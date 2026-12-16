@@ -60,6 +60,9 @@ class MapData:
     image_y: int = 0  # how far down the image is drawn; below 0 cuts off its top
 
     def __post_init__(self) -> None:
+        for platform in self.platforms:
+            if platform.spawn_slots and platform.left > platform.right:
+                raise ValueError(f"{self.image}: the platform at {platform.left} is too narrow for monsters")
         slots = sum(platform.spawn_slots for platform in self.platforms)
         if self.monster_count > slots:
             raise ValueError(f"{self.image}: {self.monster_count} monsters but only {slots} spawn slots")
