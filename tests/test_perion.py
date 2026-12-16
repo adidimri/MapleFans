@@ -8,7 +8,7 @@ from maplefans.data.maps import HENESYS, MAPS, PERION, Platform, Wall
 from maplefans.data.monsters import RED_SNAIL, SNAIL
 from maplefans.entities import gravestone
 from maplefans.entities.entity import Direction
-from maplefans.entities.monster import Monster, MonsterState
+from maplefans.entities.monster import KNOCKBACK_TICKS, Monster, MonsterState
 from maplefans.entities.player import Player, PlayerState
 from maplefans.settings import SCREEN_SIZE, STEP_HEIGHT
 from maplefans.ui import status_bar
@@ -335,3 +335,16 @@ def test_a_monster_on_the_bottom_ground_stays_on_it():
         monster.update(None)
         step = monster.kind.speed  # it turns back one step past the end, as before
         assert GROUND.left - step <= monster.x <= GROUND.right + step and monster.platform is GROUND
+
+
+@pytest.mark.parametrize("push", [Direction.LEFT, Direction.RIGHT])
+def test_a_hit_pushes_a_monster_across_the_narrow_pieces_of_the_slope(push):
+    monster = top_monster()
+    monster.x = 90 - monster.width / 2  # over the 5-pixel piece under the portal
+    monster.update(None)
+    start = monster.x
+    monster.take_hit(1, push)
+    for _ in range(KNOCKBACK_TICKS + 5):
+        monster.update(None)
+        assert stands_on_the_ground(monster)
+    assert monster.x - start == KNOCKBACK_TICKS * push.sign
