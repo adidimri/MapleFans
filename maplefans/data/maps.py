@@ -1,4 +1,4 @@
-"""All maps. Positions are in pixels on the map image."""
+"""All maps. Positions are in pixels on the screen."""
 from dataclasses import dataclass
 from enum import Enum
 
@@ -57,6 +57,7 @@ class MapData:
     monster_count: int
     portals: tuple[Portal, ...] = ()
     walls: tuple[Wall, ...] = ()
+    image_y: int = 0  # how far down the image is drawn; below 0 cuts off its top
 
     def __post_init__(self) -> None:
         slots = sum(platform.spawn_slots for platform in self.platforms)
@@ -95,36 +96,37 @@ HENESYS = MapData(
 # So each Perion platform starts 25 pixels after the left edge of its rock and ends 24 before
 # the right edge. The top ground is not flat: it is cut into pieces that the player walks up
 # and down without jumping; each piece starts where the one before it ends.
-_PERION_TOP_LEFT = Platform(113, 201, 128, 1)  # rock from 88 to 225
+_PERION_TOP_LEFT = Platform(113, 201, 98, 1)  # rock from 88 to 225
 
 PERION = MapData(
     name="perion",
     image="maps/perion_fighting_0.jpg",
+    image_y=-30,  # drawn 30 pixels higher, so the bottom ground is above the status bar
     platforms=(
-        Platform(25, 631, 666, 3),  # the bottom ground, rock from 0 to 655
-        Platform(680, 721, 608, 1),  # the rock steps on the right, going up: 655 to 745
-        Platform(770, 811, 548, 1),  # 745 to 835
-        Platform(860, 991, 489, 1),  # 835 to 1015
-        Platform(1040, 1201, 429, 2),  # 1015 to 1225
-        Platform(1250, 1256, 490, 0),  # one step down, at the right edge: 1225 to 1280
-        Platform(1134, 1202, 246, 0),  # the small ledge of the short rope: 1109 to 1226
-        Platform(1219, 1256, 185, 0),  # the ledge above it: 1194 to 1280
-        Platform(25, 64, 143, 0),  # the top ground, from left to right: 0 to 88
+        Platform(25, 631, 636, 3),  # the bottom ground, rock from 0 to 655
+        Platform(680, 721, 578, 1),  # the rock steps on the right, going up: 655 to 745
+        Platform(770, 811, 518, 1),  # 745 to 835
+        Platform(860, 991, 459, 1),  # 835 to 1015
+        Platform(1040, 1201, 399, 2),  # 1015 to 1225
+        Platform(1250, 1256, 460, 0),  # one step down, at the right edge: 1225 to 1280
+        Platform(1134, 1202, 216, 0),  # the small ledge of the short rope: 1109 to 1226
+        Platform(1219, 1256, 155, 0),  # the ledge above it: 1194 to 1280
+        Platform(25, 64, 113, 0),  # the top ground, from left to right: 0 to 88
         _PERION_TOP_LEFT,
-        Platform(250, 451, 120, 2),  # 225 to 475
-        Platform(500, 721, 111, 2),  # 475 to 745
-        Platform(770, 1256, 117, 3),  # 745 to 1280
+        Platform(250, 451, 90, 2),  # 225 to 475
+        Platform(500, 721, 81, 2),  # 475 to 745
+        Platform(770, 1256, 87, 3),  # 745 to 1280
     ),
     start_x=60,
     ladders=(
-        Ladder(284, 55, 551, ClimbKind.ROPE),
-        Ladder(672, 46, 487, ClimbKind.ROPE),
-        Ladder(1173, 181, 364, ClimbKind.ROPE),
+        Ladder(284, 25, 521, ClimbKind.ROPE),
+        Ladder(672, 16, 457, ClimbKind.ROPE),
+        Ladder(1173, 151, 334, ClimbKind.ROPE),
     ),
     monsters=(SNAIL, BLUE_SNAIL, RED_SNAIL),
     monster_count=10,
     portals=(Portal(90, _PERION_TOP_LEFT, to="henesys"),),
-    walls=(Wall(655, 608, 666), Wall(745, 548, 608), Wall(835, 489, 548), Wall(1015, 429, 489), Wall(1225, 429, 490)),
+    walls=(Wall(655, 578, 636), Wall(745, 518, 578), Wall(835, 459, 518), Wall(1015, 399, 459), Wall(1225, 399, 460)),
 )
 
 MAPS = {data.name: data for data in (HENESYS, PERION)}

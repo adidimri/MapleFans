@@ -52,7 +52,7 @@ class GameMap:
         return None
 
     def draw(self, win: pygame.Surface) -> None:
-        win.blit(assets.load_image(self.data.image), (0, 0))
+        win.blit(assets.load_image(self.data.image), (0, self.data.image_y))
         for portal in self.data.portals:
             portal_light.draw_portal(win, portal, self.ticks)
         for monster in self.monsters:

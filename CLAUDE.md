@@ -154,7 +154,7 @@ To add a map: put its picture in `maps/`, add a `MapData` in `data/maps.py` and 
 - `Platform(left, right, y, spawn_slots)`: `spawn_slots` is how many living monsters fit on it. A map with fewer slots than `monster_count` raises an error. The player stays on it while their middle is between `left` - 24 and `right` + 24, so for rock from `a` to `b` use `left = a + 25`, `right = b - 24`. Two pieces of ground meet when `right` of one + 49 is `left` of the next.
 - `Wall(x, top, bottom)`: the side of a higher platform at `x`, from its `y` (`top`) down to the lower platform's `y` (`bottom`).
 - `Portal(x, platform, to)`: `x` is the center of the light, `platform` is where it stands and where the player arrives, `to` is the `MapData.name` of the other map.
-- `MapData(name, image, platforms, start_x, ladders, monsters, monster_count, portals, walls)`: the player starts at `start_x` on the first platform, also after dying on this map.
+- `MapData(name, image, platforms, start_x, ladders, monsters, monster_count, portals, walls, image_y)`: the player starts at `start_x` on the first platform, also after dying on this map. `image_y` is how far down the picture is drawn (0 if left out); all positions are on the screen, so a picture moved up moves its numbers up too. Perion is drawn 30 pixels higher, so its bottom ground is above the status bar. No ground may be behind the status bar (below y 660).
 - `Ladder(x, top, bottom, kind)`: a ladder or a rope (`ClimbKind`, ladder if left out). `top` and `bottom` are compared with `player.y`, the top of the sprite, not the feet.
 - The player stands at `platform.y - 68` (`STANDING_HEIGHT`).
 - `Animation.frames` lists image numbers in the order they are shown, such as `(0, 1, 2, 1)`.

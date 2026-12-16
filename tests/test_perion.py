@@ -4,18 +4,29 @@ import random
 import pytest
 
 from maplefans.controls import Actions
-from maplefans.data.maps import HENESYS, PERION, Platform, Wall
+from maplefans.data.maps import HENESYS, MAPS, PERION, Platform, Wall
 from maplefans.entities.entity import Direction
 from maplefans.entities.player import Player, PlayerState
-from maplefans.settings import STEP_HEIGHT
+from maplefans.settings import SCREEN_SIZE, STEP_HEIGHT
 from maplefans.world import physics
 from maplefans.world.game_map import GameMap
 from maplefans.world.physics import standing_y
+from maplefans.ui import status_bar
 
 GROUND = PERION.platforms[0]
 FIRST_STEP = PERION.platforms[1]
 TOP = PERION.platforms[8:]  # the top ground, from left to right
 WIDTH = 49
+
+
+@pytest.mark.parametrize("data", MAPS.values(), ids=MAPS.keys())
+def test_no_ground_is_behind_the_status_bar(data):
+    bar_top = SCREEN_SIZE[1] - status_bar.HEIGHT
+    assert all(platform.y <= bar_top for platform in data.platforms)
+
+
+def test_perion_is_drawn_30_pixels_higher():
+    assert PERION.image_y == -30 and HENESYS.image_y == 0
 
 
 @pytest.fixture
