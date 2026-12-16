@@ -43,7 +43,11 @@ def draw_portal(win: pygame.Surface, portal: Portal, ticks: int) -> None:
 @cache
 def portal_images() -> tuple[pygame.Surface, tuple[pygame.Surface, ...], tuple[pygame.Surface, ...]]:
     """The shadow, the light as it is drawn and the light as it is added, for each image of a breath."""
-    lights = [_light(image) for image in range(IMAGES)]
+    lights = []
+    for image in range(IMAGES):
+        lights.append(_light(image))
+        if pygame.display.get_surface():
+            pygame.event.pump()  # the window keeps answering Windows while the images are built
     drawn = tuple(_with_strength(light, DRAWN) for light in lights)
     added = tuple(_with_strength(light, ADDED).premul_alpha() for light in lights)
     return _shadow(), drawn, added
