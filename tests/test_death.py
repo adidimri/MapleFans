@@ -61,7 +61,7 @@ def test_exp_is_lost_once_at_the_moment_of_death(player, hold):
     for _ in range(200):
         player.take_damage(50)
         hold(1)
-    player.start_again()
+    player.start_again(700, GROUND)
     assert (player.level, player.exp) == (1, 35)
 
 
@@ -146,8 +146,8 @@ def test_start_again_leaves_nothing_of_the_old_life(player, hold, death):
     player.mp = 12
     player.take_damage(50)
     fall_to_the_ground(player, hold)
-    player.start_again()
-    fresh = Player(*player.start)
+    player.start_again(700, GROUND)
+    fresh = Player(700, GROUND)
     hold(1)
     # Same as a player who was never hurt, except for the last swing, which is over.
     old = {"rng", "animator", "attack", "swing_damage", "hit_by_swing", "direction", "rest_ticks"}
@@ -156,7 +156,7 @@ def test_start_again_leaves_nothing_of_the_old_life(player, hold, death):
     assert player.rest_ticks == 1 and player.animator.animation.action == "stand1"
     assert "/default/" in player.image_path()
     hold(10, right=True)
-    assert player.x == player.start[0] + 20
+    assert player.x == 700 + 20
 
 
 # The monsters

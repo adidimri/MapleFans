@@ -41,7 +41,7 @@ Update this section when a feature is added.
 - **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders and ropes up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting. At 0 HP a death scene plays, and then the player starts again. Male or female, only a difference in looks.
 - **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP and knocks them back with a small hop and slide.
 - **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, the HP lost in a hit above the player, HP bar and name tag on monsters that were hit, an old scroll after dying with the title "The Tale Is Not Over", a message and an OK button.
-- **Maps**: one map (`maps/henesys_fighting_0.jpg`) with platforms and two ropes.
+- **Maps**: Henesys (`maps/henesys_fighting_0.jpg`), with platforms and two ropes, and Perion (`maps/perion_fighting_0.jpg`), with a top ground of small steps, rock steps with walls, two ledges and three ropes. Each map has one portal, a pillar of light drawn in code, that leads to the other one with a fade to black. Both maps keep living, with their own monsters.
 
 ## Roadmap
 
@@ -67,18 +67,20 @@ Project agents are in `.claude/agents/`:
 main.py                 starts the game, nothing else
 maplefans/
   settings.py           screen, FPS, physics numbers, assets path
-  game.py               window, loop (input -> update -> draw), current map
+  game.py               window, loop (input -> update -> draw), all maps, the current map, the fade
   controls.py           keys -> Actions
   chat.py               Chat: typing in the text bar, how long a message shows, all sent messages
   assets.py             cached image loading
   animation.py          Animation (frames and speed) and Animator (plays one)
   data/monsters.py      one MonsterType per monster
   data/levels.py        EXP each level needs, EXP lost by dying
-  data/maps.py          one MapData per map
+  data/maps.py          one MapData per map, with its portals and walls; MAPS by name
   data/death_messages.py  the 50 messages of the death window
   entities/             entity.py (Entity, Direction), player.py, monster.py, gravestone.py
   world/game_map.py     GameMap: ladders, living monsters, spawning
-  world/physics.py      gravity, landing
+  world/physics.py      gravity, landing, small steps, walls
+  world/portals.py      who can use a portal, where they arrive, Teleport: the fade
+  world/portal_light.py the look of a portal, built in code once and kept
   world/combat.py       sword hits, EXP for kills, damage and push from touching monsters
   world/death_scene.py  DeathScene: where the gravestone falls, the message, when the window opens
   ui/monster_hud.py     monster HP bar and name tag
@@ -102,7 +104,7 @@ Keep to these rules:
 - Game logic must work without images, so tests need no window.
 
 To add a monster: put its images in both the `left` and `right` folders, add a `MonsterType` in `data/monsters.py`, and list it in a map's `monsters`.
-To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `HENESYS`; there is no way to change maps yet.
+To add a map: put its picture in `maps/`, add a `MapData` in `data/maps.py` and list it in `MAPS`. Give it at least one `Portal`, and add a `Portal` that leads back to it in the other map. `Game` always starts in `HENESYS`.
 
 ## Gameplay rules
 
@@ -124,7 +126,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `HENESYS`;
 - Every hit, also on a ladder and also the one that brings HP to 0, shows its damage above the player's head. The number floats up 30 pixels and fades out in 1 second. It stays where the hit happened, and always inside the window.
 - At 0 HP the player loses EXP, once: 10% of what the current level needs, rounded, but never below 0 EXP. The level stays. They lie down with the `cry` face. In the air or on a ladder or rope they first fall to the platform below.
 - Then a gravestone falls, spinning, with the same gravity as the player. Its base starts 150 pixels above the player's feet. It lands with dust 5 pixels past the player's feet, which point away from where they faced. If the platform ends there, it is pushed in over the legs, so it always stands completely on the platform.
-- Half a second after it lands, a window opens in the middle of the screen with one of the 50 messages, chosen at random once per death. Only a left click on OK closes it; Enter does not. The player is then at the starting point with full HP and MP.
+- Half a second after it lands, a window opens in the middle of the screen with one of the 50 messages, chosen at random once per death. Only a left click on OK closes it; Enter does not. The player is then at the starting point of the map they died on (`MapData.start_x` on its first platform) with full HP and MP.
 - While dead, the player cannot move or attack and gets no HP back. Typing, Escape and the portrait work as always. Monsters forget the chase, walk around and do no harm. Missing monsters still come back.
 - A kill gives `MonsterType.exp` once. Level 1 needs 100 EXP, and each next level 1.1 times the one before, rounded (100, 110, 121, 133, 146). There is no highest level.
 - A level up fills HP and MP and keeps the extra EXP.
@@ -137,11 +139,22 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `HENESYS`;
 - While typing, the keys do not move the player or attack, but the game goes on. Escape closes the text bar without sending; when it is closed, Escape quits.
 - A new monster fades in from invisible to fully visible in 1 second. Until then it cannot hurt the player, but it can be hit.
 - A monster that was hit is pushed back and shows its hurt image for 0.6 seconds, then chases the player for 30 seconds.
+- A new press of Up uses a portal when the player's middle is at most 60 pixels (left or right) from its center, on its platform or a piece of ground next to it. Holding Up does nothing, also after arriving: the player has to let go and press again.
+- Up uses a portal while standing or walking, and during the whole push after a monster hit, also in its hop; the other arrow keys and Alt still do nothing during the push. Not in the air otherwise, lying prone, on a ladder or rope, during an attack, while dead or while typing. Up at a portal never grabs a ladder or rope.
+- Using a portal stops a push at once and starts the 10 seconds of resting again. The whole window fades to black in 0.3 seconds (18 frames), the map changes, and it fades back in 0.3 seconds. During the fade the player cannot move or attack, monsters cannot hurt them and it does not count as resting. Typing and the portrait work as always.
+- The player arrives standing at the center of the other map's portal, facing into the map (the middle of the screen). There is no safe time after it.
+- HP, MP, EXP, level, the chat and the speech bubble stay the same in the other map.
+- Every map goes on living while the player is in another one: its monsters forget the chase, walk around, and missing ones come back. Coming back, the player finds them as that map left them.
+- Between two pieces of ground up to 15 pixels apart (`STEP_HEIGHT`), the player walks up or down without jumping or falling, also in a push.
+- The side of a higher rock step is a wall: while the feet are below its top, walking, a jump, a fall or a push cannot move the player into it. They jump up onto the step. Walking off a step down to a lower one is a fall, as usual.
 
 ## Data formats
 
 - `MonsterType.damage` is `(least, most)` HP per touch; `MonsterType.exp` is the EXP for one kill.
-- `Platform(left, right, y, spawn_slots)`: `spawn_slots` is how many living monsters fit on it. A map with fewer slots than `monster_count` raises an error.
+- `Platform(left, right, y, spawn_slots)`: `spawn_slots` is how many living monsters fit on it. A map with fewer slots than `monster_count` raises an error. The player stays on it while their middle is between `left` - 24 and `right` + 24, so for rock from `a` to `b` use `left = a + 25`, `right = b - 24`. Two pieces of ground meet when `right` of one + 49 is `left` of the next.
+- `Wall(x, top, bottom)`: the side of a higher platform at `x`, from its `y` (`top`) down to the lower platform's `y` (`bottom`).
+- `Portal(x, platform, to)`: `x` is the center of the light, `platform` is where it stands and where the player arrives, `to` is the `MapData.name` of the other map.
+- `MapData(name, image, platforms, start_x, ladders, monsters, monster_count, portals, walls)`: the player starts at `start_x` on the first platform, also after dying on this map.
 - `Ladder(x, top, bottom, kind)`: a ladder or a rope (`ClimbKind`, ladder if left out). `top` and `bottom` are compared with `player.y`, the top of the sprite, not the feet.
 - The player stands at `platform.y - 68` (`STANDING_HEIGHT`).
 - `Animation.frames` lists image numbers in the order they are shown, such as `(0, 1, 2, 1)`.
@@ -159,7 +172,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `HENESYS`;
 - Speech bubble: `skills/character talk/`, with corners `nw ne sw se`, edges `n e s w`, center `c` and `arrow`
 - Map: `maps/<town>_fighting_<n>.jpg`: `henesys_fighting_0.jpg` and `perion_fighting_0.jpg`.
 - About 16,500 files: never list or search this folder without a filter.
-- Most of it is unused so far: other maps and monsters, items, skills, NPCs, portals, music.
+- Most of it is unused so far: other monsters, items, skills, NPCs, portals (the portal light is drawn in code), music.
 
 ## Known issues
 

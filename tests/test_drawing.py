@@ -121,7 +121,7 @@ def test_switching_keeps_the_feet_on_the_ground(player, direction):
 @pytest.mark.parametrize("kind", ClimbKind)
 def test_climbing_shows_the_images_of_the_ladder_or_rope(player, kind):
     ground = Platform(0, 1250, 608, 0)
-    game_map = GameMap(MapData("", (ground,), (Ladder(int(player.x), 300, int(player.y), kind),), (), 0))
+    game_map = GameMap(MapData("", "", (ground,), 0, (Ladder(int(player.x), 300, int(player.y), kind),), (), 0))
     folder = f"characters/{player.direction.value}/{player.sex.value}/regular/default/0"
     player.update(Actions(up=True), game_map)
     assert player.state is PlayerState.CLIMB

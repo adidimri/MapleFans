@@ -144,4 +144,4 @@ def test_all_dead_monsters_are_removed_and_come_back():
 
 def test_map_with_too_few_slots_is_rejected():
     with pytest.raises(ValueError):
-        MapData("x.jpg", (Platform(0, 100, 500, 1),), (), (SNAIL,), monster_count=2)
+        MapData("x", "x.jpg", (Platform(0, 100, 500, 1),), 0, (), (SNAIL,), monster_count=2)

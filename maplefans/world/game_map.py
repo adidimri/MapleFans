@@ -8,6 +8,7 @@ from maplefans.data.maps import Ladder, MapData, Platform
 from maplefans.entities import monster as monsters
 from maplefans.entities.monster import Monster
 from maplefans.settings import FPS, LADDER_GRAB_DISTANCE, LADDER_TOP_REACH
+from maplefans.world import portal_light
 
 # Missing monsters come back during the first second of every ten, one per frame.
 RESPAWN_EVERY = 10 * FPS
@@ -39,7 +40,7 @@ class GameMap:
         self.ticks += 1
 
     def update_monsters(self, player_x: float | None) -> None:
-        """Move the monsters. `player_x` is None while the player is dead."""
+        """Move the monsters. `player_x` is None while the player is dead or on another map."""
         for monster in self.monsters:
             monster.update(player_x)
 
@@ -52,10 +53,14 @@ class GameMap:
 
     def draw(self, win: pygame.Surface) -> None:
         win.blit(assets.load_image(self.data.image), (0, 0))
+        for portal in self.data.portals:
+            portal_light.draw_portal(win, portal, self.ticks)
         for monster in self.monsters:
             monster.draw(win)
 
     def preload_images(self) -> None:
         assets.load_image(self.data.image)
+        if self.data.portals:
+            portal_light.portal_images()
         for kind in self.data.monsters:
             monsters.preload_images(kind)

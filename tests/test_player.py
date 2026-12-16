@@ -186,7 +186,7 @@ def test_leaving_a_ladder_grabbed_in_a_jump_never_moves_up(player, hold, rising_
 
 def test_holding_up_in_a_jump_above_a_ladder_never_moves_up(player):
     # No platform at the top of this ladder, so nothing hides a wrong fall.
-    game_map = GameMap(MapData("", (Platform(0, 1250, 608, 0),), (Ladder(700, 300, 502),), (), 0))
+    game_map = GameMap(MapData("", "", (Platform(0, 1250, 608, 0),), 0, (Ladder(700, 300, 502),), (), 0))
     player.y, player.state, player.fall_speed = 297, PlayerState.JUMP, -400
     for _ in range(100):
         height = player.y

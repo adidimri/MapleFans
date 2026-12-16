@@ -1,0 +1,201 @@
+"""Perion: walls at the rock steps, small steps on the top ground, and its ropes."""
+import random
+
+import pytest
+
+from maplefans.controls import Actions
+from maplefans.data.maps import HENESYS, PERION, Platform, Wall
+from maplefans.entities.entity import Direction
+from maplefans.entities.player import Player, PlayerState
+from maplefans.settings import STEP_HEIGHT
+from maplefans.world import physics
+from maplefans.world.game_map import GameMap
+from maplefans.world.physics import standing_y
+
+GROUND = PERION.platforms[0]
+FIRST_STEP = PERION.platforms[1]
+TOP = PERION.platforms[8:]  # the top ground, from left to right
+WIDTH = 49
+
+
+@pytest.fixture
+def perion() -> GameMap:
+    return GameMap(PERION, random.Random(1))
+
+
+@pytest.fixture
+def player() -> Player:
+    return Player(PERION.start_x, GROUND, rng=random.Random(1))
+
+
+@pytest.fixture
+def hold(player, perion):
+    def run(frames: int, **keys: bool) -> None:
+        for _ in range(frames):
+            player.update(Actions(**keys), perion)
+    return run
+
+
+def stand_on(player: Player, platform: Platform, x: float) -> None:
+    player.arrive(x, platform, player.direction)
+
+
+def test_perion_starts_at_the_left_end_of_the_bottom_ground():
+    assert PERION.platforms[0] is GROUND and GROUND.y == max(p.y for p in PERION.platforms)
+    assert GROUND.left <= PERION.start_x <= GROUND.left + 60
+
+
+def test_perion_has_the_same_monsters_as_henesys():
+    assert (PERION.monsters, PERION.monster_count) == (HENESYS.monsters, HENESYS.monster_count)
+
+
+# Walls
+
+
+def test_walking_right_stops_at_the_first_rock_step(player, hold):
+    hold(400, right=True)
+    assert player.x + player.width == 655 and player.platform is GROUND
+    assert player.state is PlayerState.WALK
+
+
+def test_a_jump_gets_onto_the_step(player, hold):
+    stand_on(player, GROUND, 655 - WIDTH)
+    hold(5, right=True)  # a jump from standing cannot be steered
+    hold(60, right=True, jump=True)
+    assert player.platform is not GROUND and player.y < standing_y(GROUND)
+
+
+@pytest.mark.parametrize("number", range(1, 5))
+def test_each_step_can_be_jumped_onto_from_the_one_below(player, hold, number):
+    below, step = PERION.platforms[number - 1], PERION.platforms[number]
+    stand_on(player, below, PERION.walls[number - 1].x - WIDTH)
+    hold(5, right=True)
+    hold(80, right=True, jump=True)
+    hold(30)
+    assert player.platform is not below and player.y <= standing_y(step)
+
+
+def test_walking_left_off_a_step_falls_to_the_one_below(player, hold):
+    stand_on(player, FIRST_STEP, FIRST_STEP.left)
+    hold(60, left=True)
+    assert (player.platform, player.y, player.state) == (GROUND, standing_y(GROUND), PlayerState.STAND) \
+        or player.state is PlayerState.WALK and player.platform is GROUND
+
+
+def test_falling_off_a_step_cannot_steer_back_into_its_wall(player, hold):
+    stand_on(player, FIRST_STEP, FIRST_STEP.left)
+    hold(30, left=True)
+    fell_at = player.x
+    assert player.x + player.width > 655  # partly in front of the wall
+    hold(60, right=True)
+    assert player.platform is GROUND and player.x <= fell_at
+
+
+def test_walking_down_the_steps_on_the_right_lands_on_the_lower_step(player, hold):
+    high, low = PERION.platforms[4], PERION.platforms[5]
+    stand_on(player, high, high.right)
+    hold(60, right=True)
+    assert player.platform is low
+
+
+def test_the_lower_step_on_the_right_has_a_wall_back_up(player, hold):
+    low = PERION.platforms[5]
+    stand_on(player, low, 1210)
+    hold(100, left=True)
+    assert (player.platform, player.x, player.direction) == (low, 1210, Direction.LEFT)
+
+
+def test_a_push_does_not_go_through_a_wall(player, hold):
+    stand_on(player, GROUND, 655 - WIDTH - 5)
+    player.take_damage(1, Direction.RIGHT)
+    hold(40)
+    assert player.x + player.width == 655 and player.platform is GROUND
+
+
+@pytest.mark.parametrize("old, new, feet, expected", [
+    (100, 120, 666, 106),  # moving right into it
+    (106, 110, 666, 106),
+    (200, 150, 666, 155),  # moving left into it
+    (120, 125, 666, 120),  # already partly in it, after falling off the step: no further
+    (120, 110, 666, 110),  # but back out is fine
+    (140, 130, 666, 140),  # the same from the other side
+    (100, 120, 608, 120),  # standing on top of the wall
+    (100, 120, 600, 120),  # above it
+    (100, 120, 667, 120),  # below it
+])
+def test_stop_at_walls(old, new, feet, expected):
+    assert physics.stop_at_walls((Wall(155, 608, 666),), old, new, feet, WIDTH) == expected
+
+
+# The top ground
+
+
+def test_the_top_ground_pieces_touch_and_differ_by_at_most_a_step():
+    for left, right in zip(TOP, TOP[1:]):
+        assert left.right + WIDTH == right.left
+        assert abs(left.y - right.y) <= STEP_HEIGHT
+
+
+def test_walking_along_the_whole_top_ground_follows_its_pieces(player, hold):
+    stand_on(player, TOP[0], 20)
+    seen = []
+    for _ in range(700):
+        hold(1, right=True)
+        assert player.state is PlayerState.WALK
+        assert physics.is_over(player.platform, player.x - player.speed, WIDTH)  # checked before each step
+        assert player.y == standing_y(player.platform)
+        if player.platform not in seen:
+            seen.append(player.platform)
+    assert seen == list(TOP)
+    for _ in range(700):
+        hold(1, left=True)
+        assert player.state is PlayerState.WALK and player.platform in TOP
+    assert player.platform is TOP[0]
+
+
+def test_a_push_hop_lands_on_the_next_piece(player, hold):
+    stand_on(player, TOP[1], TOP[1].right - 10)
+    player.take_damage(1, Direction.RIGHT)
+    hold(40)
+    assert (player.platform, player.state) == (TOP[2], PlayerState.STAND)
+    assert player.y == standing_y(TOP[2])
+
+
+@pytest.mark.parametrize("offset, piece", [(1, 3), (-1, 2)])
+def test_landing_between_two_pieces_stands_on_the_one_under_the_middle(player, hold, offset, piece):
+    player.x = TOP[3].left - WIDTH + offset
+    player.y, player.state = 0, PlayerState.FALL
+    hold(60)
+    assert (player.platform, player.y) == (TOP[piece], standing_y(TOP[piece]))
+
+
+def test_henesys_has_no_steps_or_walls():
+    assert HENESYS.walls == ()
+    for a in HENESYS.platforms:
+        for b in HENESYS.platforms:
+            assert a is b or abs(a.y - b.y) > STEP_HEIGHT
+
+
+# Ropes
+
+
+@pytest.mark.parametrize("number", range(3))
+def test_each_rope_leads_up_to_the_ground_above(player, hold, number):
+    rope = PERION.ladders[number]
+    player.x, player.y, player.state = rope.x, rope.bottom - 5, PlayerState.FALL
+    hold(1, up=True)
+    assert player.state is PlayerState.CLIMB
+    hold(400, up=True)
+    assert player.state is PlayerState.STAND and player.y == rope.top - 3
+
+
+@pytest.mark.parametrize("number", range(3))
+def test_each_rope_can_be_reached_from_the_ground_below(player, hold, perion, number):
+    rope = PERION.ladders[number]
+    below = physics.find_landing(PERION.platforms, rope.x, rope.bottom - 10, 720, WIDTH)
+    assert below is not None
+    stand_on(player, below, rope.x)
+    hold(1, up=True)
+    if player.state is not PlayerState.CLIMB:
+        hold(15, jump=True, up=True)
+    assert player.state is PlayerState.CLIMB

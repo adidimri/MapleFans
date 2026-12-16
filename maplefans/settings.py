@@ -24,3 +24,5 @@ CLIMB_SPEED = 1.75  # pixels a frame, on ladders and ropes
 LADDER_GRAB_DISTANCE = 15
 # How far above the top of a ladder the player can still reach it.
 LADDER_TOP_REACH = 5
+# The player walks up or down a step this high between two pieces of ground, without jumping or falling.
+STEP_HEIGHT = 15

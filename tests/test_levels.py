@@ -8,6 +8,8 @@ from maplefans.data.monsters import BLUE_SNAIL, RED_SNAIL, SNAIL
 from maplefans.entities.monster import Monster
 from maplefans.world.combat import attack_monsters
 
+GROUND = HENESYS.platforms[0]
+
 
 def test_player_starts_at_level_1_with_full_mp(player):
     assert (player.level, player.exp) == (1, 0)
@@ -79,7 +81,7 @@ def test_dying_costs_a_tenth_of_the_level_but_never_the_level(player, level, exp
     player.level, player.exp, player.hp, player.mp = level, exp, 1, 3
     player.take_damage(5)
     assert (player.level, player.exp) == (level, left)
-    player.start_again()
+    player.start_again(700, GROUND)
     assert (player.level, player.exp) == (level, left)
     assert (player.hp, player.mp) == (50, 50)
 
