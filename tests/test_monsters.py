@@ -14,14 +14,15 @@ FAR_AWAY = -10_000
 
 @pytest.fixture
 def snail() -> Monster:
-    monster = Monster(SNAIL, Platform(100, 900, 500, 1), random.Random(1))
+    ground = Platform(100, 900, 500, 1)
+    monster = Monster(SNAIL, ground, random.Random(1), (ground,))
     monster.x = 500
     return monster
 
 
 def test_wandering_monster_stays_on_its_platform():
     platform = Platform(100, 200, 500, 1)
-    monster = Monster(SNAIL, platform, random.Random(1))
+    monster = Monster(SNAIL, platform, random.Random(1), (platform,))
     for _ in range(20_000):
         monster.update(FAR_AWAY)
         assert platform.left - 1 <= monster.x <= platform.right + 1

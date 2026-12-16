@@ -10,7 +10,7 @@ from maplefans.world.combat import BODY_INSET, hurt_player
 
 
 def monster_at(x: float, kind=SNAIL) -> Monster:
-    monster = Monster(kind, HENESYS.platforms[0], random.Random(1))
+    monster = Monster(kind, HENESYS.platforms[0], random.Random(1), (HENESYS.platforms[0],))
     monster.x = x
     monster.age = APPEAR_TICKS  # fully visible
     return monster

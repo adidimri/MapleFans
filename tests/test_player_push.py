@@ -24,7 +24,7 @@ ALL_KEYS = [{"left": True}, {"right": True}, {"jump": True}, {"up": True}, {"dow
 
 def monster_beside(player: Player, side: Direction, kind: MonsterType = SNAIL, distance: float = 10) -> Monster:
     """A monster that touches the player, with its center this far to one side."""
-    monster = Monster(kind, GROUND, random.Random(1))
+    monster = Monster(kind, GROUND, random.Random(1), (GROUND,))
     monster.x = player.x + player.width / 2 + distance * side.sign - monster.width / 2
     monster.y = player.y + player.height - monster.height
     monster.age = APPEAR_TICKS  # fully visible

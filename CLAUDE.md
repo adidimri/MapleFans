@@ -78,7 +78,7 @@ maplefans/
   data/death_messages.py  the 50 messages of the death window
   entities/             entity.py (Entity, Direction), player.py, monster.py, gravestone.py
   world/game_map.py     GameMap: ladders, living monsters, spawning
-  world/physics.py      gravity, landing, small steps, walls, the stretch of ground pieces that touch
+  world/physics.py      gravity, landing, small steps, walls, the pieces of ground that touch (`pieces`, `piece_under`)
   world/portals.py      who can use a portal, where they arrive, Teleport: the fade
   world/portal_light.py the look of a portal, built in code once and kept
   world/combat.py       sword hits, EXP for kills, damage and push from touching monsters
@@ -138,6 +138,7 @@ To add a map: put its picture in `maps/`, add a `MapData` in `data/maps.py` and 
 - While the text bar is open, 5 sent messages show above it, the newest at the bottom. The mouse wheel and Up/Down scroll to all the older ones. They stay after dying and are gone when the game closes.
 - While typing, the keys do not move the player or attack, but the game goes on. Escape closes the text bar without sending; when it is closed, Escape quits.
 - A new monster fades in from invisible to fully visible in 1 second. Until then it cannot hurt the player, but it can be hit.
+- A monster walks, chases and is pushed along the whole ground its platform is a piece of: the pieces that touch it, up to `STEP_HEIGHT` apart, such as Perion's top ground. It stands on the piece under its middle, so it follows the small steps like the player.
 - A monster that was hit is pushed back and shows its hurt image for 0.6 seconds, then chases the player for 30 seconds.
 - A new press of Up uses a portal when the player's middle is at most 60 pixels (left or right) from its center, on its platform or a piece of ground next to it. Holding Up does nothing, also after arriving: the player has to let go and press again.
 - Up uses a portal while standing or walking, and during the whole push after a monster hit, also in its hop; the other arrow keys and Alt still do nothing during the push. Not in the air otherwise, lying prone, on a ladder or rope, during an attack, while dead or while typing. Up at a portal never grabs a ladder or rope.
@@ -151,7 +152,7 @@ To add a map: put its picture in `maps/`, add a `MapData` in `data/maps.py` and 
 ## Data formats
 
 - `MonsterType.damage` is `(least, most)` HP per touch; `MonsterType.exp` is the EXP for one kill.
-- `Platform(left, right, y, spawn_slots)`: `spawn_slots` is how many living monsters fit on it. A map with fewer slots than `monster_count` raises an error. The player stays on it while their middle is between `left` - 24 and `right` + 24, so for rock from `a` to `b` use `left = a + 25`, `right = b - 24`. Two pieces of ground meet when `right` of one + 49 is `left` of the next. A piece narrower than the player has `left` bigger than `right`; give it no spawn slots. `_side_by_side` in `data/maps.py` builds such a row from where each piece's rock starts.
+- `Platform(left, right, y, spawn_slots)`: `spawn_slots` is how many living monsters appear on it; a monster that walks away to another piece still counts for the platform it appeared on (`Monster.home`). A map with fewer slots than `monster_count` raises an error. The player stays on it while their middle is between `left` - 24 and `right` + 24, so for rock from `a` to `b` use `left = a + 25`, `right = b - 24`. Two pieces of ground meet when `right` of one + 49 is `left` of the next. A piece narrower than the player has `left` bigger than `right`; a map that gives it spawn slots raises an error. `_side_by_side` in `data/maps.py` builds such a row from where each piece's rock starts.
 - `Wall(x, top, bottom)`: the side of a higher platform at `x`, from its `y` (`top`) down to the lower platform's `y` (`bottom`).
 - `Portal(x, platform, to)`: `x` is the center of the light, `platform` is where it stands and where the player arrives, `to` is the `MapData.name` of the other map.
 - `MapData(name, image, platforms, start_x, ladders, monsters, monster_count, portals, walls, image_y)`: the player starts at `start_x` on the first platform, also after dying on this map. `image_y` is how far down the picture is drawn (0 if left out); all positions are on the screen, so a picture moved up moves its numbers up too. Perion is drawn 30 pixels higher, so its bottom ground is above the status bar. No ground may be behind the status bar (below y 660).

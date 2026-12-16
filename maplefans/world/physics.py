@@ -22,20 +22,32 @@ def is_over(platform: Platform, x: float, width: int) -> bool:
     return platform.left - width <= x <= platform.right
 
 
+def pieces(platforms: tuple[Platform, ...], platform: Platform) -> tuple[Platform, ...]:
+    """The whole ground that `platform` is a piece of, from left to right: the pieces next to it that
+    touch it, up to STEP_HEIGHT higher or lower, and the ones next to those."""
+    found = [platform]
+    while (piece := _touching(platforms, found[0], lambda p, q: p.right + PIECES_MEET == q.left)) is not None:
+        found.insert(0, piece)
+    while (piece := _touching(platforms, found[-1], lambda p, q: p.left == q.right + PIECES_MEET)) is not None:
+        found.append(piece)
+    return tuple(found)
+
+
 def stretch(platforms: tuple[Platform, ...], platform: Platform) -> tuple[int, int]:
-    """`left` and `right` of the whole ground that `platform` is a piece of: the pieces next to it
-    that touch it, up to STEP_HEIGHT higher or lower, and the ones next to those."""
-    left, right, y = platform.left, platform.right, platform.y
-    while (piece := _touching(platforms, y, lambda p: p.right + PIECES_MEET == left)) is not None:
-        left, y = piece.left, piece.y
-    y = platform.y
-    while (piece := _touching(platforms, y, lambda p: p.left == right + PIECES_MEET)) is not None:
-        right, y = piece.right, piece.y
-    return left, right
+    """`left` and `right` of the whole ground that `platform` is a piece of."""
+    ground = pieces(platforms, platform)
+    return ground[0].left, ground[-1].right
 
 
-def _touching(platforms: tuple[Platform, ...], y: int, meets: Callable[[Platform], bool]) -> Platform | None:
-    return next((p for p in platforms if meets(p) and abs(p.y - y) <= STEP_HEIGHT), None)
+def piece_under(ground: tuple[Platform, ...], x: float) -> Platform:
+    """The piece of `ground`, as `pieces` gives it, whose rock is under `x`. Past an end, the piece at that end."""
+    # Each piece's rock reaches from `left` - 25 to `right` + 24, where the next one starts.
+    return next((piece for piece in ground if x < piece.right + 24), ground[-1])
+
+
+def _touching(platforms: tuple[Platform, ...], platform: Platform,
+              meets: Callable[[Platform, Platform], bool]) -> Platform | None:
+    return next((p for p in platforms if meets(p, platform) and abs(p.y - platform.y) <= STEP_HEIGHT), None)
 
 
 def find_landing(platforms: tuple[Platform, ...], x: float, top: float, bottom: float,

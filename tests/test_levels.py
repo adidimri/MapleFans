@@ -26,7 +26,7 @@ def test_very_high_levels_work():
 
 @pytest.mark.parametrize("kind, exp", [(SNAIL, 2), (BLUE_SNAIL, 4), (RED_SNAIL, 8)], ids=lambda value: str(value)[:20])
 def test_a_kill_gives_exp_exactly_once(player, hold, kind, exp):
-    monster = Monster(kind, HENESYS.platforms[0], random.Random(1))
+    monster = Monster(kind, HENESYS.platforms[0], random.Random(1), (HENESYS.platforms[0],))
     killed_at = None
     for frame in range(3000):
         monster.x = player.x + player.width
@@ -41,7 +41,7 @@ def test_a_kill_gives_exp_exactly_once(player, hold, kind, exp):
 
 
 def test_one_swing_can_give_exp_for_two_kills(player, hold):
-    monsters = [Monster(SNAIL, HENESYS.platforms[0], random.Random(1)) for _ in range(2)]
+    monsters = [Monster(SNAIL, HENESYS.platforms[0], random.Random(1), (HENESYS.platforms[0],)) for _ in range(2)]
     for monster in monsters:
         monster.hp = 1
         monster.x = player.x + player.width

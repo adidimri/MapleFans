@@ -34,7 +34,7 @@ def strongest_alpha(win: pygame.Surface) -> int:
 
 def test_a_monster_hit_shows_the_hp_lost(player):
     assert player.damage_number is None
-    monster = Monster(RED_SNAIL, HENESYS.platforms[0], random.Random(1))
+    monster = Monster(RED_SNAIL, HENESYS.platforms[0], random.Random(1), (HENESYS.platforms[0],))
     monster.x, monster.age = player.x, APPEAR_TICKS
     hurt_player(player, [monster])
     assert player.damage_number == DamageNumber(50 - player.hp, 724.5, player.head_y)

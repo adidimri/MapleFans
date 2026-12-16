@@ -25,12 +25,13 @@ class GameMap:
             self.spawn_monster()
 
     def free_slots(self, platform: Platform) -> int:
-        living = sum(m.alive and m.platform is platform for m in self.monsters)
+        living = sum(m.alive and m.home is platform for m in self.monsters)
         return platform.spawn_slots - living
 
     def spawn_monster(self) -> None:
         free = [platform for platform in self.data.platforms if self.free_slots(platform) > 0]
-        self.monsters.append(Monster(self.rng.choice(self.data.monsters), self.rng.choice(free), self.rng))
+        kind, platform = self.rng.choice(self.data.monsters), self.rng.choice(free)
+        self.monsters.append(Monster(kind, platform, self.rng, self.data.platforms))
 
     def update_spawns(self) -> None:
         """Remove monsters that finished dying and bring new ones."""

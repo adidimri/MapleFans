@@ -1,9 +1,13 @@
 """The real Game class, with a window that is never shown."""
+import random
+
 import pygame
 import pytest
 
 from maplefans.controls import Actions
 from maplefans.data.maps import HENESYS
+from maplefans.data.monsters import SNAIL
+from maplefans.entities.monster import Monster
 from maplefans.entities.player import PlayerState, Sex
 from maplefans.game import Game
 from maplefans.ui.status_bar import PORTRAIT, TOP
@@ -144,10 +148,8 @@ def test_walking_and_attacking_stop_when_the_line_opens(game):
 
 
 def test_game_goes_on_while_typing(game):
-    game.map.spawn_monster()
-    monster = game.map.monsters[0]
-    monster.platform = HENESYS.platforms[0]
-    monster.y = monster.platform.y - monster.height
+    monster = Monster(SNAIL, HENESYS.platforms[0], random.Random(1), HENESYS.platforms)
+    game.map.monsters.append(monster)
     game.handle_events([down(ENTER), down(pygame.K_h, "h")])
     for _ in range(90):
         monster.x = game.player.x

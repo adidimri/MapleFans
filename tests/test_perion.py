@@ -5,15 +5,17 @@ import pytest
 
 from maplefans.controls import Actions
 from maplefans.data.maps import HENESYS, MAPS, PERION, Platform, Wall
+from maplefans.data.monsters import RED_SNAIL, SNAIL
+from maplefans.entities import gravestone
 from maplefans.entities.entity import Direction
+from maplefans.entities.monster import Monster, MonsterState
 from maplefans.entities.player import Player, PlayerState
 from maplefans.settings import SCREEN_SIZE, STEP_HEIGHT
-from maplefans.world import physics
-from maplefans.world.game_map import GameMap
-from maplefans.entities import gravestone
-from maplefans.world.death_scene import GAP, LYING_FEET, gravestone_x
-from maplefans.world.physics import standing_y
 from maplefans.ui import status_bar
+from maplefans.world import physics
+from maplefans.world.death_scene import GAP, LYING_FEET, gravestone_x
+from maplefans.world.game_map import GameMap
+from maplefans.world.physics import standing_y
 
 GROUND = PERION.platforms[0]
 FIRST_STEP = PERION.platforms[1]
@@ -257,3 +259,79 @@ def test_down_and_jump_at_a_join_of_two_pieces_drops_to_the_ground_below(player,
     hold(1, down=True, jump=True)
     hold(200)
     assert player.state is PlayerState.STAND and player.platform not in TOP
+
+
+# Monsters on the top ground
+
+
+def top_monster(kind=SNAIL, piece: int = -1) -> Monster:
+    monster = Monster(kind, TOP[piece], random.Random(1), PERION.platforms)
+    monster.age = 1000
+    return monster
+
+
+def test_the_top_ground_is_one_row_of_pieces_from_left_to_right():
+    for piece in TOP:
+        assert physics.pieces(PERION.platforms, piece) == TOP
+    assert physics.pieces(PERION.platforms, GROUND) == (GROUND,)
+    for platform in HENESYS.platforms:
+        assert physics.pieces(HENESYS.platforms, platform) == (platform,)
+
+
+def test_the_piece_under_an_x_is_the_one_whose_rock_is_there():
+    for piece in TOP:
+        assert physics.piece_under(TOP, piece.left - 25) is piece  # where its rock starts
+        assert physics.piece_under(TOP, piece.right + 23.9) is piece
+    assert physics.piece_under(TOP, -10) is TOP[0] and physics.piece_under(TOP, 2000) is TOP[-1]
+
+
+def stands_on_the_ground(monster: Monster) -> bool:
+    under = physics.piece_under(TOP, monster.x + monster.width / 2)
+    return monster.platform is under and monster.y + monster.height == under.y
+
+
+@pytest.mark.parametrize("kind", [SNAIL, RED_SNAIL])
+@pytest.mark.parametrize("direction", [Direction.LEFT, Direction.RIGHT])
+def test_a_monster_walks_the_whole_top_ground_on_its_small_steps(kind, direction):
+    monster = top_monster(kind, piece=18)  # in the middle
+    seen = set()
+    monster.wander_ticks = 10_000
+    monster.state, monster.direction = MonsterState.WALK, direction
+    for _ in range(2000):
+        monster.update(None)
+        assert stands_on_the_ground(monster)
+        seen.add(monster.platform)
+        if monster.state is not MonsterState.WALK or monster.direction is not direction:
+            break
+    end = TOP[0].left if direction is Direction.LEFT else TOP[-1].right
+    assert abs(monster.x - end) <= monster.kind.speed + 5  # it reached the end and stepped back from it
+    half = TOP[:19] if direction is Direction.LEFT else TOP[18:]
+    assert seen == set(half)
+
+
+def test_a_monster_chases_the_player_along_the_top_ground():
+    monster = top_monster(piece=-1)
+    monster.x = 1100
+    monster.take_hit(1, Direction.RIGHT)
+    for _ in range(1500):
+        monster.update(100)
+        assert stands_on_the_ground(monster)
+    assert monster.x < 300
+
+
+def test_spawn_slots_count_where_monsters_appeared_not_where_they_walked(perion):
+    full = sum(p.spawn_slots for p in PERION.platforms)
+    for monster in perion.monsters:
+        monster.age = 1000
+    for _ in range(3000):
+        perion.update_monsters(None)
+    assert sum(perion.free_slots(p) for p in PERION.platforms) == full - PERION.monster_count
+    assert all(perion.free_slots(p) >= 0 for p in PERION.platforms)
+
+
+def test_a_monster_on_the_bottom_ground_stays_on_it():
+    monster = Monster(SNAIL, GROUND, random.Random(1), PERION.platforms)
+    for _ in range(3000):
+        monster.update(None)
+        step = monster.kind.speed  # it turns back one step past the end, as before
+        assert GROUND.left - step <= monster.x <= GROUND.right + step and monster.platform is GROUND

@@ -102,7 +102,7 @@ def test_player_who_just_walked_off_a_platform_falls_first(player, hold):
 
 
 def test_dying_ends_the_swing(player, hold):
-    monster = Monster(SNAIL, GROUND, random.Random(1))
+    monster = Monster(SNAIL, GROUND, random.Random(1), (GROUND,))
     monster.x = player.x
     hold(5, attack=True)
     player.take_damage(50)
@@ -163,7 +163,7 @@ def test_start_again_leaves_nothing_of_the_old_life(player, hold, death):
 
 
 def test_monsters_do_not_hurt_a_dead_player(player, hold):
-    monster = Monster(RED_SNAIL, GROUND, random.Random(1))
+    monster = Monster(RED_SNAIL, GROUND, random.Random(1), (GROUND,))
     monster.age = APPEAR_TICKS
     player.take_damage(50)
     for _ in range(200):

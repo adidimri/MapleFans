@@ -60,7 +60,7 @@ def go_through(game: Game) -> None:
 
 def harmful_monster_on_player(game: Game) -> Monster:
     ground = Platform(0, 1230, game.player.platform.y, 0)  # wide: the player may stand on a narrow piece
-    monster = Monster(RED_SNAIL, ground, random.Random(1))
+    monster = Monster(RED_SNAIL, ground, random.Random(1), (ground,))
     monster.x = game.player.x + 10
     monster.age = APPEAR_TICKS
     game.map.monsters.append(monster)
@@ -445,7 +445,7 @@ def test_up_on_arrival_does_not_find_a_portal_on_the_wrong_map(game):
 
 def test_the_map_left_behind_forgets_the_chase_but_lives_on(game):
     henesys = game.maps["henesys"]
-    chaser = Monster(SNAIL, HENESYS.platforms[0], random.Random(1))
+    chaser = Monster(SNAIL, HENESYS.platforms[0], random.Random(1), (HENESYS.platforms[0],))
     chaser.age = APPEAR_TICKS
     chaser.x = 300
     henesys.monsters.append(chaser)
@@ -474,7 +474,7 @@ def test_the_map_left_behind_brings_back_its_monsters(game):
 def test_coming_back_finds_the_monsters_as_they_were(game):
     stand_at(game, HENESYS_PORTAL)
     henesys = game.maps["henesys"]
-    henesys.monsters.append(Monster(SNAIL, HENESYS.platforms[8], random.Random(1)))
+    henesys.monsters.append(Monster(SNAIL, HENESYS.platforms[8], random.Random(1), (HENESYS.platforms[8],)))
     snail = henesys.monsters[0]
     henesys.ticks = 1000  # no new monsters for a while
     go_through(game)

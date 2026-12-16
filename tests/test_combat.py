@@ -25,7 +25,7 @@ both_directions = pytest.mark.parametrize("direction", Direction)
 
 
 def new_monster() -> Monster:
-    return Monster(RED_SNAIL, HENESYS.platforms[0], random.Random(1))
+    return Monster(RED_SNAIL, HENESYS.platforms[0], random.Random(1), (HENESYS.platforms[0],))
 
 
 @pytest.fixture
