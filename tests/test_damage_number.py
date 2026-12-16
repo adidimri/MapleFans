@@ -4,7 +4,7 @@ import random
 import pygame
 import pytest
 
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.data.maps import HENESYS
 from maplefans.data.monsters import RED_SNAIL
 from maplefans.entities.entity import Direction
 from maplefans.entities.monster import APPEAR_TICKS, Monster
@@ -34,7 +34,7 @@ def strongest_alpha(win: pygame.Surface) -> int:
 
 def test_a_monster_hit_shows_the_hp_lost(player):
     assert player.damage_number is None
-    monster = Monster(RED_SNAIL, SNAIL_HILL.platforms[0], random.Random(1))
+    monster = Monster(RED_SNAIL, HENESYS.platforms[0], random.Random(1))
     monster.x, monster.age = player.x, APPEAR_TICKS
     hurt_player(player, [monster])
     assert player.damage_number == DamageNumber(50 - player.hp, 724.5, player.head_y)
@@ -67,7 +67,7 @@ def test_safe_player_gets_no_new_number(player, hold):
 
 
 def test_hit_on_a_ladder_shows_a_number(player, hold):
-    player.x, player.y, player.state = SNAIL_HILL.ladders[0].x, 430, PlayerState.FALL
+    player.x, player.y, player.state = HENESYS.ladders[0].x, 430, PlayerState.FALL
     hold(1, up=True)
     player.take_damage(7, Direction.LEFT)
     assert player.state is PlayerState.CLIMB

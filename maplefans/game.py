@@ -6,7 +6,7 @@ import pygame
 from maplefans import settings
 from maplefans.chat import Chat
 from maplefans.controls import Actions, read_actions
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.data.maps import HENESYS
 from maplefans.entities import gravestone
 from maplefans.entities.player import Player, PlayerState
 from maplefans.ui.chat_history import draw_chat_history
@@ -29,8 +29,8 @@ class Game:
         self.win = pygame.display.set_mode(settings.SCREEN_SIZE)
         self.clock = pygame.time.Clock()
         self.rng = rng or random.Random()
-        self.map = GameMap(SNAIL_HILL, self.rng)
-        self.player = Player(PLAYER_START_X, SNAIL_HILL.platforms[0], rng=self.rng)
+        self.map = GameMap(HENESYS, self.rng)
+        self.player = Player(PLAYER_START_X, HENESYS.platforms[0], rng=self.rng)
         self.death_scene: DeathScene | None = None  # from when the dead player lies down until OK
         self.chat = Chat()
         self.status_bar = StatusBar()

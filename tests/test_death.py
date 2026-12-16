@@ -5,7 +5,7 @@ import pytest
 
 from maplefans.controls import Actions
 from maplefans.data.death_messages import DEATH_MESSAGES
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.data.maps import HENESYS
 from maplefans.data.monsters import RED_SNAIL, SNAIL
 from maplefans.entities import gravestone
 from maplefans.entities.entity import Direction
@@ -17,8 +17,8 @@ from maplefans.world.combat import attack_monsters, hurt_player
 from maplefans.world.death_scene import GAP, LYING_FEET, DeathScene
 from maplefans.world.physics import is_over, standing_y
 
-GROUND = SNAIL_HILL.platforms[0]
-LADDER = SNAIL_HILL.ladders[0]
+GROUND = HENESYS.platforms[0]
+LADDER = HENESYS.ladders[0]
 ALL_KEYS = {"left": True, "right": True, "up": True, "down": True, "jump": True, "attack": True}
 
 
@@ -92,7 +92,7 @@ def test_player_who_dies_on_a_ladder_falls_first(player, hold):
 
 
 def test_player_who_just_walked_off_a_platform_falls_first(player, hold):
-    platform = SNAIL_HILL.platforms[3]
+    platform = HENESYS.platforms[3]
     player.x, player.y, player.platform = platform.right, standing_y(platform), platform
     hold(1, right=True)
     assert player.state is PlayerState.WALK and not is_over(platform, player.x, player.width)
@@ -256,7 +256,7 @@ def test_gravestone_is_pushed_onto_the_platform_over_the_legs(player, direction)
 
 
 @pytest.mark.parametrize("direction", Direction)
-@pytest.mark.parametrize("platform", SNAIL_HILL.platforms, ids=lambda platform: f"{platform.left}-{platform.y}")
+@pytest.mark.parametrize("platform", HENESYS.platforms, ids=lambda platform: f"{platform.left}-{platform.y}")
 def test_gravestone_never_floats_and_never_leaves_the_screen(player, platform, direction):
     player.direction = direction
     for x in range(max(MAP_LEFT_EDGE, platform.left - player.width), min(MAP_RIGHT_EDGE, platform.right) + 1):

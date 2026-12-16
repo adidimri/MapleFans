@@ -43,8 +43,8 @@ class MapData:
             raise ValueError(f"{self.image}: {self.monster_count} monsters but only {slots} spawn slots")
 
 
-SNAIL_HILL = MapData(
-    image="maps/1.jpg",
+HENESYS = MapData(
+    image="maps/henesys_fighting_0.jpg",
     platforms=(
         Platform(32, 1250, 608, 4),
         Platform(254, 325, 545, 1),

@@ -41,7 +41,7 @@ Update this section when a feature is added.
 - **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders and ropes up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting. At 0 HP a death scene plays, and then the player starts again. Male or female, only a difference in looks.
 - **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP and knocks them back with a small hop and slide.
 - **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, the HP lost in a hit above the player, HP bar and name tag on monsters that were hit, an old scroll after dying with the title "The Tale Is Not Over", a message and an OK button.
-- **Maps**: one map (`maps/1.jpg`) with platforms and two ropes.
+- **Maps**: one map (`maps/henesys_fighting_0.jpg`) with platforms and two ropes.
 
 ## Roadmap
 
@@ -102,7 +102,7 @@ Keep to these rules:
 - Game logic must work without images, so tests need no window.
 
 To add a monster: put its images in both the `left` and `right` folders, add a `MonsterType` in `data/monsters.py`, and list it in a map's `monsters`.
-To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HILL`; there is no way to change maps yet.
+To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `HENESYS`; there is no way to change maps yet.
 
 ## Gameplay rules
 
@@ -157,7 +157,7 @@ To add a map: add a `MapData` in `data/maps.py`. `Game` always starts `SNAIL_HIL
 - Monster: `monster/<left|right>/<name>/<action>_<n>.png`, with actions `move`, `stand`, `hit1`, `die1`
 - Gravestone: one sheet, `skills/death/PC Computer - MapleStory - Death Animation.png`, on magenta. The boxes of its images are in `entities/gravestone.py`.
 - Speech bubble: `skills/character talk/`, with corners `nw ne sw se`, edges `n e s w`, center `c` and `arrow`
-- Map: `maps/<n>.jpg`, except 2 and 35, which are `.png`.
+- Map: `maps/<town>_fighting_<n>.jpg`: `henesys_fighting_0.jpg` and `perion_fighting_0.jpg`.
 - About 16,500 files: never list or search this folder without a filter.
 - Most of it is unused so far: other maps and monsters, items, skills, NPCs, portals, music.
 

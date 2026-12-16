@@ -1,7 +1,7 @@
 """Holding Up while standing at the top of a ladder, where there is nothing to climb."""
 import pytest
 
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.data.maps import HENESYS
 from maplefans.entities.player import PlayerState
 from maplefans.world.physics import standing_y
 
@@ -10,8 +10,8 @@ from maplefans.world.physics import standing_y
 def ladder(request, player):
     """A ladder, with the player standing on the platform at its top."""
     number, top = request.param
-    platform = SNAIL_HILL.platforms[top]
-    ladder = SNAIL_HILL.ladders[number]
+    platform = HENESYS.platforms[top]
+    ladder = HENESYS.ladders[number]
     player.x, player.y, player.platform = ladder.x, standing_y(platform), platform
     return ladder
 

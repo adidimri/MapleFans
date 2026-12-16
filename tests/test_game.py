@@ -3,7 +3,7 @@ import pygame
 import pytest
 
 from maplefans.controls import Actions
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.data.maps import HENESYS
 from maplefans.entities.player import PlayerState, Sex
 from maplefans.game import Game
 from maplefans.ui.status_bar import PORTRAIT, TOP
@@ -70,7 +70,7 @@ def test_switching_changes_nothing_but_the_looks(game, keys):
 
 
 def test_switching_works_on_a_ladder(game):
-    game.player.x, game.player.y = SNAIL_HILL.ladders[0].x, 430
+    game.player.x, game.player.y = HENESYS.ladders[0].x, 430
     for _ in range(5):
         game.update(Actions(up=True))
     game.handle_events([click(ON_PORTRAIT)])
@@ -146,7 +146,7 @@ def test_walking_and_attacking_stop_when_the_line_opens(game):
 def test_game_goes_on_while_typing(game):
     game.map.spawn_monster()
     monster = game.map.monsters[0]
-    monster.platform = SNAIL_HILL.platforms[0]
+    monster.platform = HENESYS.platforms[0]
     monster.y = monster.platform.y - monster.height
     game.handle_events([down(ENTER), down(pygame.K_h, "h")])
     for _ in range(90):

@@ -1,12 +1,12 @@
 import pytest
 
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.data.maps import HENESYS
 from maplefans.entities.entity import Direction
 from maplefans.entities.player import PlayerState
 from maplefans.world.physics import standing_y
 
-LADDER = SNAIL_HILL.ladders[0]
-GROUND_Y = standing_y(SNAIL_HILL.platforms[0])
+LADDER = HENESYS.ladders[0]
+GROUND_Y = standing_y(HENESYS.platforms[0])
 
 
 @pytest.fixture

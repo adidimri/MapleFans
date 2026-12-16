@@ -3,16 +3,16 @@ import random
 import pytest
 
 from maplefans.controls import Actions
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.data.maps import HENESYS
 from maplefans.entities.player import Player
 from maplefans.world.game_map import GameMap
 
-GROUND = SNAIL_HILL.platforms[0]
+GROUND = HENESYS.platforms[0]
 
 
 @pytest.fixture
 def game_map() -> GameMap:
-    return GameMap(SNAIL_HILL, random.Random(1))
+    return GameMap(HENESYS, random.Random(1))
 
 
 @pytest.fixture
