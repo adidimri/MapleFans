@@ -5,7 +5,7 @@ import pytest
 
 from maplefans.controls import Actions
 from maplefans.data.death_messages import DEATH_MESSAGES
-from maplefans.data.maps import HENESYS
+from maplefans.data.maps import HENESYS, Platform
 from maplefans.data.monsters import RED_SNAIL, SNAIL
 from maplefans.entities import gravestone
 from maplefans.entities.entity import Direction
@@ -14,7 +14,7 @@ from maplefans.entities.monster import APPEAR_TICKS, Monster, MonsterState
 from maplefans.entities.player import JUMP, PRONE, Player, PlayerState, Sex
 from maplefans.settings import MAP_LEFT_EDGE, MAP_RIGHT_EDGE, SCREEN_SIZE
 from maplefans.world.combat import attack_monsters, hurt_player
-from maplefans.world.death_scene import GAP, LYING_FEET, DeathScene
+from maplefans.world.death_scene import GAP, LYING_FEET, LYING_HEAD, DeathScene
 from maplefans.world.physics import is_over, standing_y
 
 GROUND = HENESYS.platforms[0]
@@ -241,7 +241,7 @@ def test_gravestone_lands_just_past_the_players_feet(player, direction):
 
 
 @pytest.mark.parametrize("direction", Direction)
-def test_gravestone_is_pushed_onto_the_platform_over_the_legs(player, direction):
+def test_gravestone_goes_past_the_head_when_there_is_no_room_past_the_feet(player, direction):
     """At the end of a platform there is no room past the feet."""
     player.direction = direction
     if direction is Direction.RIGHT:  # the feet point left, toward the left end
@@ -249,10 +249,32 @@ def test_gravestone_is_pushed_onto_the_platform_over_the_legs(player, direction)
     else:
         player.x = GROUND.right - player.width - 10
     stone = stone_next_to(player, GROUND)
-    if direction is Direction.RIGHT:
-        assert stone.x == GROUND.left
+    if direction is Direction.RIGHT:  # the head points right
+        assert stone.x == player.x + player.width + LYING_HEAD + GAP
     else:
-        assert stone.x + stone.width == GROUND.right
+        assert stone.x + stone.width == player.x - LYING_HEAD - GAP
+    assert stone.landing_y + stone.height == player.y + player.height  # at the feet, as on any flat ground
+
+
+@pytest.mark.parametrize("direction", Direction)
+def test_gravestone_is_pushed_in_over_the_body_when_there_is_no_room_on_either_side(player, direction):
+    narrow = Platform(500, 560, 608, 0)
+    player.direction = direction
+    player.x = 506
+    stone = stone_next_to(player, narrow)
+    if direction is Direction.RIGHT:  # pushed in from the end on the side of the head
+        assert stone.x + stone.width == narrow.right
+    else:
+        assert stone.x == narrow.left
+
+
+def test_gravestone_on_ground_narrower_than_itself_stands_on_the_whole_rock(player):
+    tiny = Platform(1250, 1256, 460, 0)  # rock from 1225 to 1280
+    player.x = 1201
+    for direction in Direction:
+        player.direction = direction
+        stone = stone_next_to(player, tiny)
+        assert 1225 <= stone.x and stone.x + stone.width <= 1280
 
 
 @pytest.mark.parametrize("direction", Direction)
@@ -264,11 +286,14 @@ def test_gravestone_never_floats_and_never_leaves_the_screen(player, platform, d
         stone = stone_next_to(player, platform)
         assert platform.left <= stone.x and stone.x + stone.width <= platform.right
         assert 0 <= stone.x and stone.x + stone.width <= SCREEN_SIZE[0]
-        # Past the feet, or else pushed in from the end of the platform on the side of the feet.
+        assert stone.landing_y + stone.height == player.y + player.height
+        # Past the feet, or else past the head, or else pushed in from the end on the side of the head.
         if direction is Direction.RIGHT:
-            assert stone.x + stone.width == player.x - LYING_FEET - GAP or stone.x == platform.left
+            assert stone.x + stone.width == player.x - LYING_FEET - GAP \
+                or stone.x == player.x + player.width + LYING_HEAD + GAP or stone.x + stone.width == platform.right
         else:
-            assert stone.x == player.x + player.width + LYING_FEET + GAP or stone.x + stone.width == platform.right
+            assert stone.x == player.x + player.width + LYING_FEET + GAP \
+                or stone.x + stone.width == player.x - LYING_HEAD - GAP or stone.x == platform.left
 
 
 def test_gravestone_images_stand_on_one_spot():

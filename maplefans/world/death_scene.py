@@ -14,7 +14,10 @@ WINDOW_DELAY_TICKS = FPS // 2  # from the landing of the gravestone until the wi
 # How far the lying player's feet reach out of their box, behind them. Measured on the male,
 # whose feet reach further than the female's.
 LYING_FEET = 17
-GAP = 5  # between the lying player's feet and the gravestone
+# How far the lying player's head reaches out of their box, in front of them. Measured on the
+# female, whose head reaches further than the male's.
+LYING_HEAD = 7
+GAP = 5  # between the lying player's feet or head and the gravestone
 
 
 class DeathScene:
@@ -36,12 +39,27 @@ class DeathScene:
 def gravestone_x(player: Player, platforms: tuple[Platform, ...]) -> float:
     """Just past the lying player's feet, which point away from where they faced.
 
-    If the ground ends there, it is pushed in to stand on it, over the legs. The ground is the
-    player's platform with the pieces of ground next to it, out of `platforms`.
+    If the ground ends there, just past their head instead. If it ends there too, the stone is
+    pushed in over the body, to stand completely on the ground. The ground is the player's platform
+    with the pieces of ground next to it, out of `platforms`.
     """
     if player.direction is Direction.RIGHT:
-        x = player.x - LYING_FEET - GAP - gravestone.WIDTH
+        feet = player.x - LYING_FEET - GAP - gravestone.WIDTH
+        head = player.x + player.width + LYING_HEAD + GAP
     else:
-        x = player.x + player.width + LYING_FEET + GAP
-    left, right = physics.stretch(platforms, player.platform)
-    return min(max(x, left), right - gravestone.WIDTH)
+        feet = player.x + player.width + LYING_FEET + GAP
+        head = player.x - LYING_HEAD - GAP - gravestone.WIDTH
+    least, most = _stone_room(platforms, player.platform)
+    for x in (feet, head):
+        if least <= x <= most:
+            return x
+    return min(max(head, least), most)
+
+
+def _stone_room(platforms: tuple[Platform, ...], platform: Platform) -> tuple[int, int]:
+    """The least and the most `x` of a stone on the ground that `platform` is a piece of. A ground
+    narrower than the stone gives it its whole rock, from `left` - 25 to `right` + 24."""
+    left, right = physics.stretch(platforms, platform)
+    if right - left < gravestone.WIDTH:
+        return left - 25, right + 24 - gravestone.WIDTH
+    return left, right - gravestone.WIDTH

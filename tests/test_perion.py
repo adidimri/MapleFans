@@ -14,7 +14,7 @@ from maplefans.entities.player import Player, PlayerState
 from maplefans.settings import SCREEN_SIZE, STEP_HEIGHT
 from maplefans.ui import status_bar
 from maplefans.world import physics
-from maplefans.world.death_scene import GAP, LYING_FEET, gravestone_x
+from maplefans.world.death_scene import GAP, LYING_FEET, DeathScene, gravestone_x
 from maplefans.world.game_map import GameMap
 from maplefans.world.physics import standing_y
 
@@ -253,6 +253,18 @@ def test_a_gravestone_on_the_slope_falls_next_to_the_feet_as_on_open_ground(play
     else:
         expected = player.x + player.width + feet
     assert gravestone_x(player, PERION.platforms) == expected
+
+
+@pytest.mark.parametrize("facing", [Direction.LEFT, Direction.RIGHT])
+@pytest.mark.parametrize("x", [1201, 1220, 1240, 1256])
+def test_a_gravestone_on_the_tiny_piece_on_the_right_stands_on_its_rock(player, facing, x):
+    tiny = PERION.platforms[5]
+    assert (tiny.left - 25, tiny.right + 24, tiny.y) == (1225, 1280, 460)
+    stand_on(player, tiny, x)
+    player.direction = facing
+    stone = DeathScene(player, random.Random(1), PERION.platforms).gravestone
+    assert 1225 <= stone.x and stone.x + stone.width <= 1280
+    assert stone.landing_y + stone.height == player.y + player.height
 
 
 @pytest.mark.parametrize("x", [696, 721, 739, 759, 805])
