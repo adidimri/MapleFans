@@ -386,6 +386,17 @@ def test_the_player_arrives_standing_on_the_other_portal_facing_the_same_way(gam
     assert player.direction is facing
 
 
+def test_the_damage_number_of_a_hit_stays_on_the_map_left_behind(game):
+    stand_at(game, HENESYS_PORTAL)
+    game.update(Actions())
+    game.player.take_damage(3, Direction.LEFT)
+    game.update(UP)  # during the push
+    assert game.teleport is not None and game.player.damage_number is not None
+    for _ in range(FADE_TICKS):
+        game.update(Actions())
+    assert game.map.data.name == "perion" and game.player.damage_number is None
+
+
 def test_after_arriving_with_up_held_the_player_must_press_again(game):
     stand_at(game, HENESYS_PORTAL)
     game.update(Actions())

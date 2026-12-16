@@ -503,9 +503,11 @@ class Player(Entity):
         self.rest_ticks = 0
 
     def arrive(self, x: float, platform: Platform) -> None:
-        """Stand at the portal of another map, facing the same way as when going in."""
+        """Stand at the portal of another map, facing the same way as when going in. The damage
+        number of a hit on the other map is gone."""
         self.x = x
         self.ladder = None
+        self.damage_number = None
         self._land(platform)
         self.animator.play(STAND)
 
