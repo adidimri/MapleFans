@@ -14,6 +14,7 @@ from maplefans.data.maps import ClimbKind, Ladder, Platform
 from maplefans.entities.entity import Direction, Entity
 from maplefans.settings import (
     CLIMB_SPEED, FPS, JUMP_SPEED, LADDER_JUMP_SPEED, LADDER_TOP_REACH, MAP_LEFT_EDGE, MAP_RIGHT_EDGE, STANDING_HEIGHT,
+    STEP_HEIGHT,
 )
 from maplefans.world import physics
 from maplefans.world.game_map import GameMap
@@ -335,9 +336,10 @@ class Player(Entity):
         self.fall_speed = -LADDER_JUMP_SPEED
 
     def _drop(self, game_map: GameMap) -> None:
-        """Fall through the platform, if there is another one below."""
+        """Fall through the platform, if there is another one below. A piece of ground next to it,
+        a small step lower, is the same ground and does not count."""
         platforms = game_map.data.platforms
-        if any(p.y > self.platform.y and physics.is_over(p, self.x, self.width) for p in platforms):
+        if any(p.y > self.platform.y + STEP_HEIGHT and physics.is_over(p, self.x, self.width) for p in platforms):
             self.dropped_from = self.platform
             self.state = PlayerState.FALL
 
@@ -349,10 +351,15 @@ class Player(Entity):
         if self.fall_speed < 0:
             return
         self.state = PlayerState.FALL
-        platforms = tuple(p for p in game_map.data.platforms if p is not self.dropped_from)
+        platforms = tuple(p for p in game_map.data.platforms if not self._dropping_through(p))
         platform = physics.find_landing(platforms, self.x, before, self.y, self.width)
         if platform is not None:
             self._land(platform)
+
+    def _dropping_through(self, platform: Platform) -> bool:
+        """The platform the player dropped from, and the pieces of ground next to it, are not landed on."""
+        dropped = self.dropped_from
+        return dropped is not None and abs(platform.y - dropped.y) <= STEP_HEIGHT
 
     def _steer(self, actions: Actions, game_map: GameMap) -> None:
         """Move sideways in the air: full speed forward, half speed when facing back."""

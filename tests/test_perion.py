@@ -248,3 +248,12 @@ def test_a_gravestone_on_the_slope_falls_next_to_the_feet_as_on_open_ground(play
     else:
         expected = player.x + player.width + feet
     assert gravestone_x(player, PERION.platforms) == expected
+
+
+@pytest.mark.parametrize("x", [696, 721, 739, 759, 805])
+def test_down_and_jump_at_a_join_of_two_pieces_drops_to_the_ground_below(player, hold, x):
+    piece = next(p for p in TOP if p.right == x)  # x is over this piece and the next, a bit lower
+    stand_on(player, piece, x)
+    hold(1, down=True, jump=True)
+    hold(200)
+    assert player.state is PlayerState.STAND and player.platform not in TOP
