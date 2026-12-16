@@ -145,7 +145,7 @@ To add a map: put its picture in `maps/`, add a `MapData` in `data/maps.py` and 
 - The player arrives standing at the center of the other map's portal, facing the same way as when they went in. There is no safe time after it.
 - HP, MP, EXP, level, the chat and the speech bubble stay the same in the other map.
 - Every map goes on living while the player is in another one: its monsters forget the chase, walk around, and missing ones come back. Coming back, the player finds them as that map left them.
-- Between two pieces of ground up to 15 pixels apart (`STEP_HEIGHT`), the player walks up or down without jumping or falling, also in a push.
+- Between two pieces of ground up to 15 pixels apart (`STEP_HEIGHT`), the player walks up or down without jumping or falling, also in a push. A push hop is measured from the piece under the player at that moment, so it never sinks into higher ground.
 - The side of a higher rock step is a wall: while the feet are below its top, walking, a jump, a fall or a push cannot move the player into it. They jump up onto the step. Walking off a step down to a lower one is a fall, as usual.
 
 ## Data formats

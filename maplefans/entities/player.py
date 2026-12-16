@@ -232,16 +232,16 @@ class Player(Entity):
             self.state = PlayerState.STAND
 
     def _hop(self, frames: int, game_map: GameMap) -> None:
-        """The height after this many frames of the hop. It lands where it started, on the next piece
-        of ground, or falls past an edge."""
-        ground = physics.standing_y(self.platform)
+        """The height after this many frames of the hop, above the piece of ground under the player.
+        It lands on that piece, or falls past an edge."""
         step = physics.next_step(game_map.data.platforms, self.platform, self.x, self.width)
+        if step is not None:
+            self.platform = step
+        ground = physics.standing_y(self.platform)
         if frames < PUSH_HOP_TICKS:
             part = frames / PUSH_HOP_TICKS
             self.y = ground - round(PUSH_HOP_HEIGHT * 4 * part * (1 - part))
             self.state = PlayerState.JUMP
-        elif step is not None:
-            self._land(step)
         elif physics.is_over(self.platform, self.x, self.width):
             self._land(self.platform)
         else:

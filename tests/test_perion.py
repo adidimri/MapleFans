@@ -164,6 +164,22 @@ def test_walking_along_the_whole_top_ground_follows_its_pieces(player, hold):
     assert player.platform is TOP[0]
 
 
+def under(player: Player) -> Platform:
+    """The piece of the top ground under the player's middle."""
+    middle = player.x + player.width / 2
+    return next(p for p in TOP if p.left - 24.5 <= middle <= p.right + 24.5)
+
+
+def test_a_push_hop_onto_a_higher_piece_never_sinks_into_it(player, hold):
+    stand_on(player, TOP[0], TOP[0].right - 10)
+    assert TOP[1].y < TOP[0].y
+    player.take_damage(1, Direction.RIGHT)
+    for _ in range(40):
+        hold(1)
+        assert player.y <= standing_y(under(player))
+    assert (player.platform, player.state) == (TOP[1], PlayerState.STAND)
+
+
 def test_a_push_hop_lands_on_the_next_piece(player, hold):
     stand_on(player, TOP[1], TOP[1].right - 10)
     player.take_damage(1, Direction.RIGHT)
