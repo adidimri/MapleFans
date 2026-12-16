@@ -99,7 +99,7 @@ class Game:
         if self.death_scene:
             self.death_scene.update()
         elif self.player.state is PlayerState.DEAD:
-            self.death_scene = DeathScene(self.player, self.rng)
+            self.death_scene = DeathScene(self.player, self.rng, self.map.data.platforms)
         self.status_bar.update()
 
     def _update_player(self, actions: Actions, new_up: bool) -> None:

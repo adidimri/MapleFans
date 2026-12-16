@@ -11,10 +11,10 @@ from maplefans.entities.entity import Direction
 from maplefans.entities.monster import APPEAR_TICKS, CHASE_TICKS, Monster
 from maplefans.entities.player import PlayerState
 from maplefans.game import Game
-from maplefans.settings import SCREEN_SIZE
+from maplefans.settings import SCREEN_SIZE, STEP_HEIGHT
 from maplefans.world import portal_light
 from maplefans.world.game_map import RESPAWN_EVERY, GameMap
-from maplefans.world.physics import standing_y
+from maplefans.world.physics import is_over, standing_y
 from maplefans.world.portals import FADE_TICKS, REACH, portal_in_reach
 
 HENESYS_PORTAL, PERION_PORTAL = HENESYS.portals[0], PERION.portals[0]
@@ -34,8 +34,13 @@ def game(monkeypatch):
 
 
 def stand_at(game: Game, portal: Portal, distance: float = 0) -> None:
-    """Put the player, facing right, on the portal's platform, with their middle this far from its center."""
-    game.player.arrive(portal.x + distance - game.player.width / 2, portal.platform)
+    """Put the player, facing right, on the ground at the portal, with their middle this far from its
+    center: on the portal's platform, or on the piece of ground next to it that is under them."""
+    x = portal.x + distance - game.player.width / 2
+    platforms = HENESYS.platforms if portal is HENESYS_PORTAL else PERION.platforms
+    ground = next((p for p in platforms if abs(p.y - portal.platform.y) <= STEP_HEIGHT and is_over(p, x, 49)),
+                  portal.platform)
+    game.player.arrive(x, ground)
     game.player.direction = Direction.RIGHT
 
 
@@ -54,7 +59,8 @@ def go_through(game: Game) -> None:
 
 
 def harmful_monster_on_player(game: Game) -> Monster:
-    monster = Monster(RED_SNAIL, game.player.platform, random.Random(1))
+    ground = Platform(0, 1230, game.player.platform.y, 0)  # wide: the player may stand on a narrow piece
+    monster = Monster(RED_SNAIL, ground, random.Random(1))
     monster.x = game.player.x + 10
     monster.age = APPEAR_TICKS
     game.map.monsters.append(monster)

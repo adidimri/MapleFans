@@ -10,6 +10,8 @@ from maplefans.entities.player import Player, PlayerState
 from maplefans.settings import SCREEN_SIZE, STEP_HEIGHT
 from maplefans.world import physics
 from maplefans.world.game_map import GameMap
+from maplefans.entities import gravestone
+from maplefans.world.death_scene import GAP, LYING_FEET, gravestone_x
 from maplefans.world.physics import standing_y
 from maplefans.ui import status_bar
 
@@ -141,10 +143,17 @@ def test_stop_at_walls(old, new, feet, expected):
 # The top ground
 
 
-def test_the_top_ground_pieces_touch_and_differ_by_at_most_a_step():
+def test_the_top_ground_pieces_touch_and_differ_by_1_or_2_pixels():
+    assert TOP[0].left - 25 == 0 and TOP[-1].right + 24 == 1280  # the whole width of the screen
     for left, right in zip(TOP, TOP[1:]):
         assert left.right + WIDTH == right.left
-        assert abs(left.y - right.y) <= STEP_HEIGHT
+        assert 1 <= abs(left.y - right.y) <= 2
+
+
+def under(player: Player) -> Platform:
+    """The piece of the top ground under the player's middle."""
+    middle = player.x + player.width / 2
+    return next(p for p in TOP if p.left - 24.5 <= middle <= p.right + 24.5)
 
 
 def test_walking_along_the_whole_top_ground_follows_its_pieces(player, hold):
@@ -164,28 +173,18 @@ def test_walking_along_the_whole_top_ground_follows_its_pieces(player, hold):
     assert player.platform is TOP[0]
 
 
-def under(player: Player) -> Platform:
-    """The piece of the top ground under the player's middle."""
-    middle = player.x + player.width / 2
-    return next(p for p in TOP if p.left - 24.5 <= middle <= p.right + 24.5)
-
-
-def test_a_push_hop_onto_a_higher_piece_never_sinks_into_it(player, hold):
-    stand_on(player, TOP[0], TOP[0].right - 10)
-    assert TOP[1].y < TOP[0].y
-    player.take_damage(1, Direction.RIGHT)
+@pytest.mark.parametrize("push", [Direction.RIGHT, Direction.LEFT])
+def test_a_push_hop_over_the_slope_never_sinks_into_the_ground(player, hold, push):
+    start = 60 if push is Direction.RIGHT else 110  # the slope under the portal, from 78 to 103
+    stand_on(player, TOP[0], start - player.width / 2)
+    stand_on(player, under(player), player.x)
+    player.take_damage(1, push)
     for _ in range(40):
         hold(1)
         assert player.y <= standing_y(under(player))
-    assert (player.platform, player.state) == (TOP[1], PlayerState.STAND)
-
-
-def test_a_push_hop_lands_on_the_next_piece(player, hold):
-    stand_on(player, TOP[1], TOP[1].right - 10)
-    player.take_damage(1, Direction.RIGHT)
-    hold(40)
-    assert (player.platform, player.state) == (TOP[2], PlayerState.STAND)
-    assert player.y == standing_y(TOP[2])
+    assert player.state is PlayerState.STAND
+    assert (player.platform, player.y) == (under(player), standing_y(under(player)))
+    assert abs(player.x - (start - player.width / 2)) == 30
 
 
 @pytest.mark.parametrize("offset, piece", [(1, 3), (-1, 2)])
@@ -226,3 +225,26 @@ def test_each_rope_can_be_reached_from_the_ground_below(player, hold, perion, nu
     if player.state is not PlayerState.CLIMB:
         hold(15, jump=True, up=True)
     assert player.state is PlayerState.CLIMB
+
+
+# The gravestone on the top ground
+
+
+def test_the_top_ground_is_one_stretch_for_the_gravestone():
+    for piece in TOP:
+        assert physics.stretch(PERION.platforms, piece) == (TOP[0].left, TOP[-1].right)
+    assert physics.stretch(PERION.platforms, GROUND) == (GROUND.left, GROUND.right)  # the step is too high
+
+
+@pytest.mark.parametrize("facing", [Direction.LEFT, Direction.RIGHT])
+def test_a_gravestone_on_the_slope_falls_next_to_the_feet_as_on_open_ground(player, facing):
+    piece = TOP[16]
+    assert (piece.left - 25, piece.right + 24) == (467, 474)  # a 7-pixel piece of the slope
+    stand_on(player, piece, 470 - player.width / 2)
+    player.direction = facing
+    feet = LYING_FEET + GAP
+    if facing is Direction.RIGHT:  # the feet point left
+        expected = player.x - feet - gravestone.WIDTH
+    else:
+        expected = player.x + player.width + feet
+    assert gravestone_x(player, PERION.platforms) == expected

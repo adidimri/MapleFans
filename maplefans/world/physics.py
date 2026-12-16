@@ -1,6 +1,10 @@
 """Jumping, falling, landing, steps and walls."""
+from collections.abc import Callable
+
 from maplefans.data.maps import Platform, Wall
 from maplefans.settings import FPS, GRAVITY, MAX_FALL_SPEED, STANDING_HEIGHT, STEP_HEIGHT
+
+PIECES_MEET = 49  # `right` of a piece of ground plus this is `left` of the piece next to it
 
 
 def fly(y: float, speed: float) -> tuple[float, float]:
@@ -16,6 +20,22 @@ def standing_y(platform: Platform) -> int:
 
 def is_over(platform: Platform, x: float, width: int) -> bool:
     return platform.left - width <= x <= platform.right
+
+
+def stretch(platforms: tuple[Platform, ...], platform: Platform) -> tuple[int, int]:
+    """`left` and `right` of the whole ground that `platform` is a piece of: the pieces next to it
+    that touch it, up to STEP_HEIGHT higher or lower, and the ones next to those."""
+    left, right, y = platform.left, platform.right, platform.y
+    while (piece := _touching(platforms, y, lambda p: p.right + PIECES_MEET == left)) is not None:
+        left, y = piece.left, piece.y
+    y = platform.y
+    while (piece := _touching(platforms, y, lambda p: p.left == right + PIECES_MEET)) is not None:
+        right, y = piece.right, piece.y
+    return left, right
+
+
+def _touching(platforms: tuple[Platform, ...], y: int, meets: Callable[[Platform], bool]) -> Platform | None:
+    return next((p for p in platforms if meets(p) and abs(p.y - y) <= STEP_HEIGHT), None)
 
 
 def find_landing(platforms: tuple[Platform, ...], x: float, top: float, bottom: float,

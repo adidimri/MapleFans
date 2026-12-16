@@ -41,7 +41,7 @@ Update this section when a feature is added.
 - **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders and ropes up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting. At 0 HP a death scene plays, and then the player starts again. Male or female, only a difference in looks.
 - **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP and knocks them back with a small hop and slide.
 - **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, the HP lost in a hit above the player, HP bar and name tag on monsters that were hit, an old scroll after dying with the title "The Tale Is Not Over", a message and an OK button.
-- **Maps**: Henesys (`maps/henesys_fighting_0.jpg`), with platforms and two ropes, and Perion (`maps/perion_fighting_0.jpg`), with a top ground of small steps, rock steps with walls, two ledges and three ropes. Each map has one portal, a pillar of light drawn in code, that leads to the other one with a fade to black. Both maps keep living, with their own monsters.
+- **Maps**: Henesys (`maps/henesys_fighting_0.jpg`), with platforms and two ropes, and Perion (`maps/perion_fighting_0.jpg`), with a top ground that follows the slopes of the picture in steps of 1 or 2 pixels, rock steps with walls, two ledges and three ropes. Each map has one portal, a pillar of light drawn in code, that leads to the other one with a fade to black. Both maps keep living, with their own monsters.
 
 ## Roadmap
 
@@ -78,7 +78,7 @@ maplefans/
   data/death_messages.py  the 50 messages of the death window
   entities/             entity.py (Entity, Direction), player.py, monster.py, gravestone.py
   world/game_map.py     GameMap: ladders, living monsters, spawning
-  world/physics.py      gravity, landing, small steps, walls
+  world/physics.py      gravity, landing, small steps, walls, the stretch of ground pieces that touch
   world/portals.py      who can use a portal, where they arrive, Teleport: the fade
   world/portal_light.py the look of a portal, built in code once and kept
   world/combat.py       sword hits, EXP for kills, damage and push from touching monsters
@@ -125,7 +125,7 @@ To add a map: put its picture in `maps/`, add a `MapData` in `data/maps.py` and 
 - The push can throw the player off a platform, but never past the edges of the map. On a ladder there is no push, and a hit that brings HP to 0 does not push.
 - Every hit, also on a ladder and also the one that brings HP to 0, shows its damage above the player's head. The number floats up 30 pixels and fades out in 1 second. It stays where the hit happened, and always inside the window. Going through a portal removes it.
 - At 0 HP the player loses EXP, once: 10% of what the current level needs, rounded, but never below 0 EXP. The level stays. They lie down with the `cry` face. In the air or on a ladder or rope they first fall to the platform below.
-- Then a gravestone falls, spinning, with the same gravity as the player. Its base starts 150 pixels above the player's feet. It lands with dust 5 pixels past the player's feet, which point away from where they faced. If the platform ends there, it is pushed in over the legs, so it always stands completely on the platform.
+- Then a gravestone falls, spinning, with the same gravity as the player. Its base starts 150 pixels above the player's feet. It lands with dust 5 pixels past the player's feet, which point away from where they faced. If the ground ends there, it is pushed in over the legs, so it always stands completely on the ground. The ground is the player's platform with the pieces of ground that touch it, one after the other (`physics.stretch`).
 - Half a second after it lands, a window opens in the middle of the screen with one of the 50 messages, chosen at random once per death. Only a left click on OK closes it; Enter does not. The player is then at the starting point of the map they died on (`MapData.start_x` on its first platform) with full HP and MP.
 - While dead, the player cannot move or attack and gets no HP back. Typing, Escape and the portrait work as always. Monsters forget the chase, walk around and do no harm. Missing monsters still come back.
 - A kill gives `MonsterType.exp` once. Level 1 needs 100 EXP, and each next level 1.1 times the one before, rounded (100, 110, 121, 133, 146). There is no highest level.
@@ -145,13 +145,13 @@ To add a map: put its picture in `maps/`, add a `MapData` in `data/maps.py` and 
 - The player arrives standing at the center of the other map's portal, facing the same way as when they went in. There is no safe time after it.
 - HP, MP, EXP, level, the chat and the speech bubble stay the same in the other map.
 - Every map goes on living while the player is in another one: its monsters forget the chase, walk around, and missing ones come back. Coming back, the player finds them as that map left them.
-- Between two pieces of ground up to 15 pixels apart (`STEP_HEIGHT`), the player walks up or down without jumping or falling, also in a push. A push hop is measured from the piece under the player at that moment, so it never sinks into higher ground.
+- Between two pieces of ground up to 15 pixels apart (`STEP_HEIGHT`), the player walks up or down without jumping or falling, also in a push. A push hop is measured from the piece under the player at that moment, so it never sinks into higher ground. Perion's top ground uses steps of only 1 or 2 pixels, so walking it looks smooth.
 - The side of a higher rock step is a wall: while the feet are below its top, walking, a jump, a fall or a push cannot move the player into it. They jump up onto the step. Walking off a step down to a lower one is a fall, as usual.
 
 ## Data formats
 
 - `MonsterType.damage` is `(least, most)` HP per touch; `MonsterType.exp` is the EXP for one kill.
-- `Platform(left, right, y, spawn_slots)`: `spawn_slots` is how many living monsters fit on it. A map with fewer slots than `monster_count` raises an error. The player stays on it while their middle is between `left` - 24 and `right` + 24, so for rock from `a` to `b` use `left = a + 25`, `right = b - 24`. Two pieces of ground meet when `right` of one + 49 is `left` of the next.
+- `Platform(left, right, y, spawn_slots)`: `spawn_slots` is how many living monsters fit on it. A map with fewer slots than `monster_count` raises an error. The player stays on it while their middle is between `left` - 24 and `right` + 24, so for rock from `a` to `b` use `left = a + 25`, `right = b - 24`. Two pieces of ground meet when `right` of one + 49 is `left` of the next. A piece narrower than the player has `left` bigger than `right`; give it no spawn slots. `_side_by_side` in `data/maps.py` builds such a row from where each piece's rock starts.
 - `Wall(x, top, bottom)`: the side of a higher platform at `x`, from its `y` (`top`) down to the lower platform's `y` (`bottom`).
 - `Portal(x, platform, to)`: `x` is the center of the light, `platform` is where it stands and where the player arrives, `to` is the `MapData.name` of the other map.
 - `MapData(name, image, platforms, start_x, ladders, monsters, monster_count, portals, walls, image_y)`: the player starts at `start_x` on the first platform, also after dying on this map. `image_y` is how far down the picture is drawn (0 if left out); all positions are on the screen, so a picture moved up moves its numbers up too. Perion is drawn 30 pixels higher, so its bottom ground is above the status bar. No ground may be behind the status bar (below y 660).
