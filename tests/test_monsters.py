@@ -3,7 +3,7 @@ import random
 import pygame
 import pytest
 
-from maplefans.data.maps import SNAIL_HILL, MapData, Platform
+from maplefans.data.maps import HENESYS, MapData, Platform
 from maplefans.data.monsters import SNAIL
 from maplefans.entities.entity import Direction
 from maplefans.entities.monster import CHASE_TICKS, HURT_TICKS, Monster, MonsterState
@@ -14,14 +14,15 @@ FAR_AWAY = -10_000
 
 @pytest.fixture
 def snail() -> Monster:
-    monster = Monster(SNAIL, Platform(100, 900, 500, 1), random.Random(1))
+    ground = Platform(100, 900, 500, 1)
+    monster = Monster(SNAIL, ground, random.Random(1), (ground,))
     monster.x = 500
     return monster
 
 
 def test_wandering_monster_stays_on_its_platform():
     platform = Platform(100, 200, 500, 1)
-    monster = Monster(SNAIL, platform, random.Random(1))
+    monster = Monster(SNAIL, platform, random.Random(1), (platform,))
     for _ in range(20_000):
         monster.update(FAR_AWAY)
         assert platform.left - 1 <= monster.x <= platform.right + 1
@@ -123,13 +124,13 @@ def test_dead_monster_is_gone_only_after_its_animation(snail):
 
 
 def test_map_spawns_without_exceeding_the_slots():
-    game_map = GameMap(SNAIL_HILL, random.Random(1))
-    assert len(game_map.monsters) == SNAIL_HILL.monster_count
-    assert all(game_map.free_slots(platform) >= 0 for platform in SNAIL_HILL.platforms)
+    game_map = GameMap(HENESYS, random.Random(1))
+    assert len(game_map.monsters) == HENESYS.monster_count
+    assert all(game_map.free_slots(platform) >= 0 for platform in HENESYS.platforms)
 
 
 def test_all_dead_monsters_are_removed_and_come_back():
-    game_map = GameMap(SNAIL_HILL, random.Random(1))
+    game_map = GameMap(HENESYS, random.Random(1))
     game_map.ticks = RESPAWN_EVERY // 2
     for monster in game_map.monsters:
         monster.take_hit(1000, Direction.RIGHT)
@@ -139,9 +140,14 @@ def test_all_dead_monsters_are_removed_and_come_back():
     assert game_map.monsters == []
     for _ in range(RESPAWN_EVERY):
         game_map.update_spawns()
-    assert len(game_map.monsters) == SNAIL_HILL.monster_count
+    assert len(game_map.monsters) == HENESYS.monster_count
 
 
 def test_map_with_too_few_slots_is_rejected():
     with pytest.raises(ValueError):
-        MapData("x.jpg", (Platform(0, 100, 500, 1),), (), (SNAIL,), monster_count=2)
+        MapData("x", "x.jpg", (Platform(0, 100, 500, 1),), 0, (), (SNAIL,), monster_count=2)
+
+
+def test_map_with_monster_slots_on_a_piece_narrower_than_the_player_is_rejected():
+    with pytest.raises(ValueError, match="too narrow"):
+        MapData("x", "x.jpg", (Platform(125, 81, 500, 1),), 0, (), (SNAIL,), monster_count=1)

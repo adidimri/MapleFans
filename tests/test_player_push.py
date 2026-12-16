@@ -4,7 +4,7 @@ import random
 import pytest
 
 from maplefans.controls import Actions
-from maplefans.data.maps import SNAIL_HILL, Platform
+from maplefans.data.maps import HENESYS, Platform
 from maplefans.data.monsters import RED_SNAIL, SNAIL, MonsterType
 from maplefans.entities.entity import Direction
 from maplefans.entities.monster import APPEAR_TICKS, Monster
@@ -14,9 +14,9 @@ from maplefans.world.combat import attack_monsters, hurt_player
 from maplefans.world.physics import standing_y
 
 LEFT, RIGHT = Direction.LEFT, Direction.RIGHT
-LADDER = SNAIL_HILL.ladders[0]
-GROUND = SNAIL_HILL.platforms[0]
-LEDGE = SNAIL_HILL.platforms[1]  # 254 to 325, the ground is below it
+LADDER = HENESYS.ladders[0]
+GROUND = HENESYS.platforms[0]
+LEDGE = HENESYS.platforms[1]  # 254 to 325, the ground is below it
 PUSH = 27  # frames: a hop of 15, then a slide of 12
 HOP = 15
 ALL_KEYS = [{"left": True}, {"right": True}, {"jump": True}, {"up": True}, {"down": True}]
@@ -24,7 +24,7 @@ ALL_KEYS = [{"left": True}, {"right": True}, {"jump": True}, {"up": True}, {"dow
 
 def monster_beside(player: Player, side: Direction, kind: MonsterType = SNAIL, distance: float = 10) -> Monster:
     """A monster that touches the player, with its center this far to one side."""
-    monster = Monster(kind, GROUND, random.Random(1))
+    monster = Monster(kind, GROUND, random.Random(1), (GROUND,))
     monster.x = player.x + player.width / 2 + distance * side.sign - monster.width / 2
     monster.y = player.y + player.height - monster.height
     monster.age = APPEAR_TICKS  # fully visible
@@ -190,7 +190,7 @@ def test_lying_player_can_be_pushed_off_an_edge(player, hold):
 
 
 def test_falling_off_an_edge_can_be_steered_after_the_push(player, hold):
-    top = SNAIL_HILL.platforms[8]
+    top = HENESYS.platforms[8]
     stand_on(player, top, top.left - player.width + 2)
     hit(player, LEFT)
     hold(PUSH)

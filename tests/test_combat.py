@@ -3,7 +3,7 @@ import random
 import pygame
 import pytest
 
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.data.maps import HENESYS
 from maplefans.data.monsters import RED_SNAIL
 from maplefans.entities.entity import Direction
 from maplefans.entities.monster import Monster
@@ -25,7 +25,7 @@ both_directions = pytest.mark.parametrize("direction", Direction)
 
 
 def new_monster() -> Monster:
-    return Monster(RED_SNAIL, SNAIL_HILL.platforms[0], random.Random(1))
+    return Monster(RED_SNAIL, HENESYS.platforms[0], random.Random(1), (HENESYS.platforms[0],))
 
 
 @pytest.fixture
@@ -83,7 +83,7 @@ def test_attack_reaches_only_in_front(player, swing, monster, facing, monster_x,
 
 
 def test_monster_on_another_platform_is_not_hit(swing, monster):
-    monster.x, monster.y = 750, SNAIL_HILL.platforms[4].y - monster.height
+    monster.x, monster.y = 750, HENESYS.platforms[4].y - monster.height
     swing(monster)
     assert monster.hp == RED_SNAIL.hp
 

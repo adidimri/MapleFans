@@ -7,13 +7,13 @@ import pytest
 from maplefans import assets
 from maplefans.controls import Actions
 from maplefans.data.death_messages import DEATH_MESSAGES
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.data.maps import HENESYS
 from maplefans.entities import gravestone
 from maplefans.entities.entity import Direction
 from maplefans.entities.gravestone import LAND, SPIN, Gravestone
 from maplefans.entities.monster import MonsterState
 from maplefans.entities.player import PlayerState, Sex
-from maplefans.game import PLAYER_START_X, Game
+from maplefans.game import Game
 from maplefans.settings import SCREEN_SIZE
 from maplefans.ui.death_window import (
     FRAME, OK_BUTTON, SHADOW_OFFSET, TEXT_AREA, TITLE, WINDOW, draw_death_window, message_font, title_font,
@@ -64,7 +64,7 @@ def test_ok_starts_again(game):
     die(game)
     game.handle_events([click(OK_BUTTON.center)])
     player = game.player
-    assert (player.x, player.y) == (PLAYER_START_X, standing_y(SNAIL_HILL.platforms[0]))
+    assert (player.x, player.y) == (HENESYS.start_x, standing_y(HENESYS.platforms[0]))
     assert (player.hp, player.mp, player.level, player.exp) == (50, 50, 1, 35)
     assert player.state is PlayerState.STAND and game.death_scene is None
     for _ in range(300):
@@ -182,7 +182,7 @@ def test_monsters_come_back_while_the_player_is_dead(game):
     die(game)
     for _ in range(700):
         game.update(Actions())
-    assert len(game.map.monsters) == SNAIL_HILL.monster_count and game.player.hp == 0
+    assert len(game.map.monsters) == HENESYS.monster_count and game.player.hp == 0
 
 
 def test_every_message_fits_in_the_window(game):

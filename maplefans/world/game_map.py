@@ -8,6 +8,7 @@ from maplefans.data.maps import Ladder, MapData, Platform
 from maplefans.entities import monster as monsters
 from maplefans.entities.monster import Monster
 from maplefans.settings import FPS, LADDER_GRAB_DISTANCE, LADDER_TOP_REACH
+from maplefans.world import portal_light
 
 # Missing monsters come back during the first second of every ten, one per frame.
 RESPAWN_EVERY = 10 * FPS
@@ -24,12 +25,13 @@ class GameMap:
             self.spawn_monster()
 
     def free_slots(self, platform: Platform) -> int:
-        living = sum(m.alive and m.platform is platform for m in self.monsters)
+        living = sum(m.alive and m.home is platform for m in self.monsters)
         return platform.spawn_slots - living
 
     def spawn_monster(self) -> None:
         free = [platform for platform in self.data.platforms if self.free_slots(platform) > 0]
-        self.monsters.append(Monster(self.rng.choice(self.data.monsters), self.rng.choice(free), self.rng))
+        kind, platform = self.rng.choice(self.data.monsters), self.rng.choice(free)
+        self.monsters.append(Monster(kind, platform, self.rng, self.data.platforms))
 
     def update_spawns(self) -> None:
         """Remove monsters that finished dying and bring new ones."""
@@ -39,7 +41,7 @@ class GameMap:
         self.ticks += 1
 
     def update_monsters(self, player_x: float | None) -> None:
-        """Move the monsters. `player_x` is None while the player is dead."""
+        """Move the monsters. `player_x` is None while the player is dead or on another map."""
         for monster in self.monsters:
             monster.update(player_x)
 
@@ -51,11 +53,15 @@ class GameMap:
         return None
 
     def draw(self, win: pygame.Surface) -> None:
-        win.blit(assets.load_image(self.data.image), (0, 0))
+        win.blit(assets.load_image(self.data.image), (0, self.data.image_y))
+        for portal in self.data.portals:
+            portal_light.draw_portal(win, portal, self.ticks)
         for monster in self.monsters:
             monster.draw(win)
 
     def preload_images(self) -> None:
         assets.load_image(self.data.image)
+        if self.data.portals:
+            portal_light.portal_images()
         for kind in self.data.monsters:
             monsters.preload_images(kind)

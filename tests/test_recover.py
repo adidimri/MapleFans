@@ -1,6 +1,6 @@
 import pytest
 
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.data.maps import HENESYS
 from maplefans.entities.player import PlayerState
 
 TEN_SECONDS = 600
@@ -25,7 +25,7 @@ def test_recovering_stops_at_full_hp(player, hold):
 
 
 def test_player_recovers_on_a_ladder_until_they_climb(player, hold):
-    ladder = SNAIL_HILL.ladders[0]
+    ladder = HENESYS.ladders[0]
     player.x, player.y, player.state = ladder.x, 430, PlayerState.FALL
     hold(1, up=True)
     player.hp = 20

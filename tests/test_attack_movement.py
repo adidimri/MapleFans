@@ -1,11 +1,11 @@
 import pytest
 
-from maplefans.data.maps import SNAIL_HILL
+from maplefans.data.maps import HENESYS
 from maplefans.entities.player import PlayerState
 from maplefans.settings import CLIMB_SPEED
 from maplefans.world.physics import standing_y
 
-GROUND_Y = standing_y(SNAIL_HILL.platforms[0])
+GROUND_Y = standing_y(HENESYS.platforms[0])
 
 
 def test_attacking_on_the_ground_stops_the_player(player, hold):
@@ -55,7 +55,7 @@ def test_landing_during_a_swing_stops_the_player_until_it_ends(player, hold):
 
 
 def test_no_attacking_on_a_ladder(player, hold):
-    player.x = SNAIL_HILL.ladders[0].x
+    player.x = HENESYS.ladders[0].x
     hold(1, jump=True)
     hold(30, up=True)
     assert player.state is PlayerState.CLIMB
