@@ -41,7 +41,7 @@ Update this section when a feature is added.
 - **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders and ropes up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting. At 0 HP a death scene plays, and then the player starts again. Male or female, only a difference in looks.
 - **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP and knocks them back with a small hop and slide.
 - **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, the HP lost in a hit above the player, HP bar and name tag on monsters that were hit, an old scroll after dying with the title "The Tale Is Not Over", a message and an OK button.
-- **Maps**: Henesys (`maps/henesys_fighting_0.jpg`), with platforms and two ropes, and Perion (`maps/perion_fighting_0.jpg`), with a top ground that follows the slopes of the picture in steps of 1 or 2 pixels, rock steps with walls, two ledges and three ropes. Each map has one portal, a pillar of light drawn in code, that leads to the other one with a fade to black. Both maps keep living, with their own monsters.
+- **Maps**: Henesys (`maps/henesys_fighting_0.jpg`), with platforms and two ropes, and Perion (`maps/perion_fighting_0.jpg`), with a top ground that follows the slopes of the picture in steps of 1 or 2 pixels, rock steps with walls, two ledges and three ropes. Each map has one portal, a pillar of light drawn in code, that leads to the other one with a fade to black. Its dark shadow is behind the player, monsters and gravestone, and its light (35%) and glow are in front of them; monster HP bars and name tags and all other UI stay on top. Both maps keep living, with their own monsters.
 
 ## Roadmap
 
@@ -80,7 +80,7 @@ maplefans/
   world/game_map.py     GameMap: ladders, living monsters, spawning
   world/physics.py      gravity, landing, small steps, walls, the pieces of ground that touch (`pieces`, `piece_under`)
   world/portals.py      who can use a portal, where they arrive, Teleport: the fade
-  world/portal_light.py the look of a portal, built in code once and kept
+  world/portal_light.py the look of a portal, built in code once and kept: its shadow (behind) and light (in front)
   world/combat.py       sword hits, EXP for kills, damage and push from touching monsters
   world/death_scene.py  DeathScene: where the gravestone falls, the message, when the window opens
   ui/monster_hud.py     monster HP bar and name tag

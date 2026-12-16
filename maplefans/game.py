@@ -132,12 +132,13 @@ class Game:
 
     def draw(self) -> None:
         self.map.draw(self.win)
-        for monster in self.map.monsters:
-            if monster.provoked:
-                draw_monster_hud(self.win, monster)
         if self.death_scene:
             self.death_scene.gravestone.draw(self.win)
         self.player.draw(self.win)
+        self.map.draw_portal_lights(self.win)  # in front of the monsters, the player and the gravestone
+        for monster in self.map.monsters:
+            if monster.provoked:
+                draw_monster_hud(self.win, monster)
         if self.chat.bubble:
             draw_speech_bubble(self.win, self.player, self.chat.bubble)
         if self.player.damage_number:

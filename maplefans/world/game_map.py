@@ -53,11 +53,17 @@ class GameMap:
         return None
 
     def draw(self, win: pygame.Surface) -> None:
+        """Draw the map, the shadows of its portals and its monsters. Their light comes later, in
+        `draw_portal_lights`, in front of the monsters and the player."""
         win.blit(assets.load_image(self.data.image), (0, self.data.image_y))
         for portal in self.data.portals:
-            portal_light.draw_portal(win, portal, self.ticks)
+            portal_light.draw_shadow(win, portal)
         for monster in self.monsters:
             monster.draw(win)
+
+    def draw_portal_lights(self, win: pygame.Surface) -> None:
+        for portal in self.data.portals:
+            portal_light.draw_light(win, portal, self.ticks)
 
     def preload_images(self) -> None:
         assets.load_image(self.data.image)
