@@ -17,7 +17,8 @@ STANDING_HEIGHT = 68
 # Jumping and falling, in pixels and seconds. A jump rises JUMP_SPEED ** 2 / (2 * GRAVITY) = 87 pixels.
 GRAVITY = 2000
 JUMP_SPEED = 590
-LADDER_JUMP_SPEED = 400  # a smaller jump, 40 pixels high
+LADDER_JUMP_SPEED = 200  # a small hop off a ladder or rope, 10 pixels high
+LADDER_JUMP_SIDE_SPEED = 3  # pixels a frame sideways after that hop, while the arrow is held
 MAX_FALL_SPEED = 670
 
 CLIMB_SPEED = 1.75  # pixels a frame, on ladders and ropes

@@ -13,8 +13,8 @@ from maplefans.data.levels import exp_lost_by_dying, exp_needed
 from maplefans.data.maps import ClimbKind, Ladder, Platform
 from maplefans.entities.entity import Direction, Entity
 from maplefans.settings import (
-    CLIMB_SPEED, FPS, JUMP_SPEED, LADDER_JUMP_SPEED, LADDER_TOP_REACH, MAP_LEFT_EDGE, MAP_RIGHT_EDGE, STANDING_HEIGHT,
-    STEP_HEIGHT,
+    CLIMB_SPEED, FPS, JUMP_SPEED, LADDER_JUMP_SIDE_SPEED, LADDER_JUMP_SPEED, LADDER_TOP_REACH,
+    MAP_LEFT_EDGE, MAP_RIGHT_EDGE, STANDING_HEIGHT, STEP_HEIGHT,
 )
 from maplefans.world import physics
 from maplefans.world.game_map import GameMap
@@ -362,16 +362,20 @@ class Player(Entity):
         return dropped is not None and abs(platform.y - dropped.y) <= STEP_HEIGHT
 
     def _steer(self, actions: Actions, game_map: GameMap) -> None:
-        """Move sideways in the air: full speed forward, half speed when facing back."""
+        """Move sideways in the air: full speed forward, half speed when facing back.
+
+        After a jump off a ladder or rope the full speed is LADDER_JUMP_SIDE_SPEED, until landing.
+        """
         if self.momentum is None:
             return
+        full_speed = self.speed if self.jumped_from is None else LADDER_JUMP_SIDE_SPEED
         back = self.momentum.opposite
         if _pressed(actions, self.momentum):
             self.direction = self.momentum
-            speed = self.speed
+            speed: float = full_speed
         elif _pressed(actions, back):
             self.direction = back
-            speed = self.speed // 2
+            speed = full_speed / 2
         else:
             return
         if not self.steering_locked:
