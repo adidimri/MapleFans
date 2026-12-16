@@ -18,6 +18,7 @@ STANDING_HEIGHT = 68
 GRAVITY = 2000
 JUMP_SPEED = 590
 LADDER_JUMP_SPEED = 200  # a small hop off a ladder or rope, 10 pixels high
+LADDER_JUMP_SIDE_SPEED = 3  # pixels a frame sideways after that hop, while the arrow is held
 MAX_FALL_SPEED = 670
 
 CLIMB_SPEED = 1.75  # pixels a frame, on ladders and ropes

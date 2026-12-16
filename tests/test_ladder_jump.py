@@ -3,6 +3,7 @@ import pytest
 from maplefans.data.maps import SNAIL_HILL
 from maplefans.entities.entity import Direction
 from maplefans.entities.player import PlayerState
+from maplefans.settings import LADDER_JUMP_SIDE_SPEED
 from maplefans.world.physics import standing_y
 
 LADDER = SNAIL_HILL.ladders[0]
@@ -26,7 +27,7 @@ def test_jumps_off_to_the_pressed_side(climber, hold, direction):
     assert climber.state is PlayerState.JUMP and climber.direction is direction
     assert climber.y < height
     hold(9, **key)
-    assert climber.x == LADDER.x + 20 * direction.sign
+    assert climber.x == LADDER.x + 10 * LADDER_JUMP_SIDE_SPEED * direction.sign
     hold(100)
     assert (climber.state, climber.y) == (PlayerState.STAND, GROUND_Y)
 
@@ -87,3 +88,27 @@ def test_falls_straight_down_when_the_arrow_is_let_go(climber, hold):
     place = climber.x
     hold(10)
     assert climber.in_air and climber.x == place
+
+
+def test_moves_3_pixels_a_frame_until_landing(climber, hold):
+    hold(1, jump=True, right=True)
+    while climber.in_air:
+        place = climber.x
+        hold(1, right=True)
+        if climber.in_air:
+            assert climber.x - place == 3
+
+
+def test_turning_around_halves_the_side_speed(climber, hold):
+    hold(1, jump=True, right=True)
+    place = climber.x
+    hold(4, left=True)
+    assert climber.in_air and climber.x == place + 4 * 1.5
+
+
+def test_walking_speed_again_after_landing(climber, hold):
+    hold(1, jump=True, right=True)
+    hold(100)
+    place = climber.x
+    hold(1, right=True)
+    assert climber.x == place + 2

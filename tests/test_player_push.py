@@ -9,7 +9,7 @@ from maplefans.data.monsters import RED_SNAIL, SNAIL, MonsterType
 from maplefans.entities.entity import Direction
 from maplefans.entities.monster import APPEAR_TICKS, Monster
 from maplefans.entities.player import RECOVER_TICKS, SAFE_TICKS, Player, PlayerState
-from maplefans.settings import CLIMB_SPEED, MAP_LEFT_EDGE, MAP_RIGHT_EDGE
+from maplefans.settings import CLIMB_SPEED, LADDER_JUMP_SIDE_SPEED, MAP_LEFT_EDGE, MAP_RIGHT_EDGE
 from maplefans.world.combat import attack_monsters, hurt_player
 from maplefans.world.physics import standing_y
 
@@ -264,7 +264,7 @@ def test_no_push_on_a_ladder(player, hold, push):
     assert player.state is PlayerState.CLIMB and player.x == LADDER.x
     hold(1, jump=True, right=True)
     hold(5)
-    assert player.x == LADDER.x + 2  # the jump itself, and no late push
+    assert player.x == LADDER.x + LADDER_JUMP_SIDE_SPEED  # the jump itself, and no late push
 
 
 def test_deadly_hit_leaves_no_push(player, hold):
