@@ -1,4 +1,4 @@
-"""A map that is being played: its platforms, ladders and living monsters."""
+"""A map that is being played: its platforms, ladders, living monsters and the damage they took."""
 import random
 
 import pygame
@@ -6,6 +6,7 @@ import pygame
 from maplefans import assets
 from maplefans.data.maps import Ladder, MapData, Platform
 from maplefans.entities import monster as monsters
+from maplefans.entities.damage_number import DamageNumber
 from maplefans.entities.monster import Monster
 from maplefans.settings import FPS, LADDER_GRAB_DISTANCE, LADDER_TOP_REACH
 from maplefans.world import portal_light
@@ -21,6 +22,7 @@ class GameMap:
         self.rng = rng or random.Random()
         self.ticks = 0
         self.monsters: list[Monster] = []
+        self.damage_numbers: list[DamageNumber] = []  # of hits on monsters, oldest first, while they show
         while len(self.monsters) < data.monster_count:
             self.spawn_monster()
 
@@ -44,6 +46,12 @@ class GameMap:
         """Move the monsters. `player_x` is None while the player is dead or on another map."""
         for monster in self.monsters:
             monster.update(player_x)
+
+    def update_damage_numbers(self) -> None:
+        """Age the numbers of earlier hits and remove the ones that faded out. Called before new hits."""
+        for number in self.damage_numbers:
+            number.update()
+        self.damage_numbers = [number for number in self.damage_numbers if not number.done]
 
     def ladder_at(self, x: float, y: float) -> Ladder | None:
         """The ladder a player at this position can reach."""

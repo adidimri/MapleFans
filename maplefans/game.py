@@ -11,7 +11,7 @@ from maplefans.data.maps import HENESYS, MAPS, Portal
 from maplefans.entities import gravestone
 from maplefans.entities.player import Player, PlayerState
 from maplefans.ui.chat_history import draw_chat_history
-from maplefans.ui.damage_number import draw_damage_number
+from maplefans.ui.damage_number import draw_damage_number, draw_monster_damage_number
 from maplefans.ui.death_window import draw_death_window, on_ok
 from maplefans.ui.monster_hud import draw_monster_hud
 from maplefans.ui.speech_bubble import draw_speech_bubble
@@ -86,11 +86,12 @@ class Game:
             new_up = False
         for game_map in self.maps.values():
             game_map.update_spawns()
+            game_map.update_damage_numbers()
         if self.teleport:
             self._update_teleport()
         else:
             self._update_player(actions, new_up)
-        attack_monsters(self.player, self.map.monsters)
+        self.map.damage_numbers += attack_monsters(self.player, self.map.monsters)
         for game_map in self.maps.values():
             here = game_map is self.map and self.player.alive
             game_map.update_monsters(self.player.x if here else None)  # elsewhere they forget the chase
@@ -127,6 +128,7 @@ class Game:
     def _change_map(self, portal: Portal) -> None:
         """Go through the portal: stand at the portal of the other map that leads back."""
         arrival = way_back(portal, self.map.data, MAPS)
+        self.map.damage_numbers.clear()
         self.map = self.maps[portal.to]
         self.player.arrive(arrival.x - self.player.width / 2, arrival.platform)
 
@@ -142,6 +144,8 @@ class Game:
                 draw_monster_hud(self.win, monster)
         if self.chat.bubble:
             draw_speech_bubble(self.win, self.player, self.chat.bubble)
+        for number in self.map.damage_numbers:  # the newest in front
+            draw_monster_damage_number(self.win, number)
         if self.player.damage_number:
             draw_damage_number(self.win, self.player.damage_number)
         if self.chat.open:
