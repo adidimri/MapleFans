@@ -11,6 +11,7 @@ from maplefans.animation import Animation
 from maplefans.controls import Actions
 from maplefans.data.levels import exp_lost_by_dying, exp_needed
 from maplefans.data.maps import ClimbKind, Ladder, Platform
+from maplefans.entities.damage_number import DamageNumber
 from maplefans.entities.entity import Direction, Entity
 from maplefans.settings import (
     CLIMB_SPEED, FPS, JUMP_SPEED, LADDER_JUMP_SIDE_SPEED, LADDER_JUMP_SPEED, LADDER_TOP_REACH,
@@ -90,8 +91,6 @@ PUSH_HOP_TICKS = FPS // 4
 PUSH_SLIDE_DISTANCE = 10  # pixels
 PUSH_SLIDE_TICKS = FPS // 5
 PUSH_TICKS = PUSH_HOP_TICKS + PUSH_SLIDE_TICKS
-# How long the HP lost in a hit shows above the player. Shorter than SAFE_TICKS, so there is only one at a time.
-DAMAGE_NUMBER_TICKS = FPS
 # After an attack the player stays in a fighting stance for a while.
 ALERT_TICKS = 3 * FPS
 # Every time the player rests this long, on the ground or on a ladder, they get HP back.
@@ -117,15 +116,6 @@ class PlayerState(Enum):
     CLIMB = auto()
     PRONE = auto()
     DEAD = auto()  # lying on the ground; without HP in the air, the player falls first
-
-
-@dataclass
-class DamageNumber:
-    """The damage of one hit. It stays where the hit happened."""
-    damage: int
-    x: float  # the middle of the player
-    y: float  # the top of their head
-    age: int = 0  # frames since the hit
 
 
 class Player(Entity):
@@ -460,9 +450,10 @@ class Player(Entity):
             self.push_hops = self.state in (PlayerState.STAND, PlayerState.WALK)
 
     def _update_damage_number(self) -> None:
+        # It shows for less than SAFE_TICKS, so there is only one at a time.
         if self.damage_number is not None:
-            self.damage_number.age += 1
-            if self.damage_number.age == DAMAGE_NUMBER_TICKS:
+            self.damage_number.update()
+            if self.damage_number.done:
                 self.damage_number = None
 
     def _recover(self, moved: bool) -> None:

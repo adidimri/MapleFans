@@ -40,7 +40,7 @@ Update this section when a feature is added.
 
 - **Player**: 50 HP and 50 MP (nothing uses MP yet). Gets EXP for kills and goes up levels. Walks left and right, climbs ladders and ropes up and down, jumps (also off ladders), lies prone, attacks (4-6 damage). Recovers HP by resting. At 0 HP a death scene plays, and then the player starts again. Male or female, only a difference in looks.
 - **Monsters**: Snail (8 HP), Blue Snail (15 HP), Red Snail (45 HP). All animated. The player can hit and kill them, and they respawn. Touching one costs the player a random 1-3, 3-5 or 6-10 HP and knocks them back with a small hop and slide.
-- **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, the HP lost in a hit above the player, HP bar and name tag on monsters that were hit, an old scroll after dying with the title "The Tale Is Not Over", a message and an OK button.
+- **UI**: status bar at the bottom (portrait, level, text bar, HP, MP, EXP), list of the sent messages while typing, speech bubble above the player, the HP lost in a hit above the player, the damage dealt above a monster that was hit, HP bar and name tag on monsters that were hit, an old scroll after dying with the title "The Tale Is Not Over", a message and an OK button.
 - **Maps**: Henesys (`maps/henesys_fighting_0.jpg`), with platforms and two ropes, and Perion (`maps/perion_fighting_0.jpg`), with a top ground that follows the slopes of the picture in steps of 1 or 2 pixels, rock steps with walls, two ledges and three ropes. Each map has one portal, a pillar of light drawn in code, that leads to the other one with a fade to black. Both maps keep living, with their own monsters.
 
 ## Roadmap
@@ -76,17 +76,18 @@ maplefans/
   data/levels.py        EXP each level needs, EXP lost by dying
   data/maps.py          one MapData per map, with its portals and walls; MAPS by name
   data/death_messages.py  the 50 messages of the death window
-  entities/             entity.py (Entity, Direction), player.py, monster.py, gravestone.py
-  world/game_map.py     GameMap: ladders, living monsters, spawning
+  entities/             entity.py (Entity, Direction), player.py, monster.py, gravestone.py,
+                        damage_number.py (DamageNumber: the damage of one hit, while it shows)
+  world/game_map.py     GameMap: ladders, living monsters, spawning, the damage numbers of hits on its monsters
   world/physics.py      gravity, landing, small steps, walls, the pieces of ground that touch (`pieces`, `piece_under`)
   world/portals.py      who can use a portal, where they arrive, Teleport: the fade
   world/portal_light.py the look of a portal, built in code once and kept
-  world/combat.py       sword hits, EXP for kills, damage and push from touching monsters
+  world/combat.py       sword hits and their damage numbers, EXP for kills, damage and push from touching monsters
   world/death_scene.py  DeathScene: where the gravestone falls, the message, when the window opens
   ui/monster_hud.py     monster HP bar and name tag
   ui/status_bar.py      StatusBar: the bar at the bottom of the screen
   ui/speech_bubble.py   the message above the player
-  ui/damage_number.py   the HP lost in a hit, above the player
+  ui/damage_number.py   the HP lost in a hit, above the player (purple), and the damage a monster took, above its HP bar (orange)
   ui/chat_history.py    the sent messages above the text bar, while typing
   ui/death_window.py    the look of the death window, and where its OK button is
 tests/
@@ -124,6 +125,7 @@ To add a map: put its picture in `maps/`, add a `MapData` in `data/maps.py` and 
 - During the push the arrow keys and Alt do nothing, and it does not count as resting; after it, control is back. An attack goes on, and a new attack can start, also during the hop.
 - The push can throw the player off a platform, but never past the edges of the map. On a ladder there is no push, and a hit that brings HP to 0 does not push.
 - Every hit, also on a ladder and also the one that brings HP to 0, shows its damage above the player's head. The number floats up 30 pixels and fades out in 1 second. It stays where the hit happened, and always inside the window. Going through a portal removes it.
+- Every sword hit on a monster, also the one that kills it, shows its damage above the monster: orange to yellow, the same font and size as the player's number. It appears 6 pixels above the monster's HP bar, over the middle of the monster, floats up 30 pixels and fades out in 1 second. It stays where the hit happened, also when the monster is pushed or dies, and finishes its second also when the player dies. A new hit starts at the same place and is drawn in front of older numbers that still show. Going through a portal removes them all.
 - At 0 HP the player loses EXP, once: 10% of what the current level needs, rounded, but never below 0 EXP. The level stays. They lie down with the `cry` face. In the air or on a ladder or rope they first fall to the platform below.
 - Then a gravestone falls, spinning, with the same gravity as the player. Its base starts 150 pixels above where it lands. It lands with dust 5 pixels past the player's feet, which point away from where they faced. If the ground ends there, it lands 5 pixels past the head instead. If the ground ends there too, it is pushed in over the body, so it always stands completely on the ground; a ground narrower than the stone gives it its whole rock. The ground is the player's platform with the pieces of ground that touch it, one after the other (`physics.stretch`). It lands at the height of the player's feet, moved down or up as much as the lowest of those pieces under its base is lower or higher than the player's piece, so on a slope it never floats.
 - Half a second after it lands, a window opens in the middle of the screen with one of the 50 messages, chosen at random once per death. Only a left click on OK closes it; Enter does not. The player is then at the starting point of the map they died on (`MapData.start_x` on its first platform) with full HP and MP.
