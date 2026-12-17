@@ -1,6 +1,7 @@
 """Who gets hit: monsters by the sword, and the player by monsters."""
 import pygame
 
+from maplefans.entities.damage_number import DamageNumber
 from maplefans.entities.entity import Direction, Entity
 from maplefans.entities.monster import Monster
 from maplefans.entities.player import Player, PlayerState
@@ -31,17 +32,23 @@ def touches(box: pygame.Rect, entity: Entity) -> bool:
     )
 
 
-def attack_monsters(player: Player, monsters: list[Monster]) -> None:
-    """Hurt the monsters the sword touches. A swing hits each monster once. A kill gives EXP."""
+def attack_monsters(player: Player, monsters: list[Monster]) -> list[DamageNumber]:
+    """Hurt the monsters the sword touches. A swing hits each monster once. A kill gives EXP.
+
+    Returns the damage of each new hit, above the middle of the monster where it was hit.
+    """
     if not player.sword_hits:
-        return
+        return []
     box = weapon_box(player)
+    numbers = []
     for monster in monsters:
         if monster.alive and monster not in player.hit_by_swing and touches(box, monster):
             player.hit_by_swing.add(monster)
+            numbers.append(DamageNumber(player.swing_damage, monster.x + monster.width / 2, monster.y))
             monster.take_hit(player.swing_damage, push=player.direction)
             if not monster.alive:
                 player.gain_exp(monster.kind.exp)
+    return numbers
 
 
 def body_box(player: Player) -> pygame.Rect:
