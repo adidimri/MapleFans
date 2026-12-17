@@ -1,5 +1,7 @@
 """Portals between Henesys and Perion, in the real Game class with a window that is never shown."""
 import random
+from dataclasses import replace
+from types import SimpleNamespace
 
 import pygame
 import pytest
@@ -513,3 +515,57 @@ def test_after_dying_in_perion_the_player_starts_again_at_perions_start(game):
     assert game.death_scene is None and game.map.data is PERION
     assert (game.player.x, game.player.platform) == (PERION.start_x, PERION.platforms[0])
     assert game.player.y == standing_y(PERION.platforms[0])
+
+
+# How the portal is drawn
+
+
+def test_the_portal_light_is_drawn_in_front_of_the_world_and_behind_everything_on_top(game, monkeypatch):
+    drawn = []
+    monkeypatch.setattr(portal_light, "draw_shadow", lambda win, portal: drawn.append("shadow"))
+    monkeypatch.setattr(portal_light, "draw_light", lambda win, portal, ticks: drawn.append("light"))
+    monkeypatch.setattr(Monster, "draw", lambda self, win: drawn.append("monster"))
+    monkeypatch.setattr(type(game.player), "draw", lambda self, win: drawn.append("player"))
+    for name in ("draw_monster_hud", "draw_speech_bubble", "draw_monster_damage_number", "draw_damage_number",
+                 "draw_chat_history", "draw_death_window"):
+        monkeypatch.setattr(f"maplefans.game.{name}", lambda *args, name=name: drawn.append(name))
+    monkeypatch.setattr(game.status_bar, "draw", lambda *args: drawn.append("status bar"))
+    monster = harmful_monster_on_player(game)
+    monster.chase_ticks = CHASE_TICKS
+    game.death_scene = SimpleNamespace(gravestone=SimpleNamespace(draw=lambda win: drawn.append("gravestone")),
+                                       window_open=True, message="")
+    game.chat = SimpleNamespace(bubble="hi", open=True)
+    game.player.damage_number = SimpleNamespace()
+    game.map.damage_numbers.append(SimpleNamespace())
+    game.draw()
+    assert drawn == ["shadow", "gravestone", "player", "monster", "light", "draw_monster_hud",
+                     "draw_speech_bubble", "draw_monster_damage_number", "draw_damage_number", "draw_chat_history", "status bar",
+                     "draw_death_window"]
+
+
+def test_a_monster_shows_over_the_player(game):
+    stand_at(game, HENESYS_PORTAL)
+    game.map.data = replace(game.map.data, portals=())  # no light over them both
+    monster = harmful_monster_on_player(game)
+    game.draw()
+    with_monster = game.win.copy()
+    game.map.monsters.remove(monster)
+    game.draw()
+    game.player.draw(game.win)
+    monster.draw(game.win)
+    assert game.win.get_view("2").raw == with_monster.get_view("2").raw
+
+
+def test_the_light_is_drawn_at_35_percent_and_added_at_35_percent():
+    assert (portal_light.DRAWN, portal_light.ADDED) == (0.35, 0.35)
+
+
+def test_the_portal_light_shows_over_the_player(game):
+    stand_at(game, HENESYS_PORTAL)
+    middle = (HENESYS_PORTAL.x, round(game.player.y) + 40)
+    game.win.fill((255, 0, 255))
+    game.player.draw(game.win)
+    player_only = game.win.get_at(middle)
+    assert player_only[:3] != (255, 0, 255)  # a point of the player's body
+    game.draw()
+    assert game.win.get_at(middle) != player_only

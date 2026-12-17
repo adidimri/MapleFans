@@ -24,20 +24,29 @@ CORE_ALPHA = 70  # of the white middle
 CORE_WIDTH = 12  # half the width of the white middle, at a normal size
 SPARKLES = 29
 SPARKLE_STEP = 1 / 24  # how far the sparkles rise between two images, as a part of their way up
-DRAWN = 0.85  # the light is drawn over the map at this strength...
+DRAWN = 0.35  # the light is drawn over the world at this strength...
 ADDED = 0.35  # ...and added to it as more light at this one
 SHADOW_COLOR = (10, 10, 25)
 SHADOW_STRENGTH = 0.25
 
 
-def draw_portal(win: pygame.Surface, portal: Portal, ticks: int) -> None:
-    """Draw the portal as it looks `ticks` frames after its map started."""
-    shadow, drawn, added = portal_images()
+def draw_shadow(win: pygame.Surface, portal: Portal) -> None:
+    """Draw the dark glow of the portal: over the map, behind the player and monsters."""
+    win.blit(portal_images()[0], _top_left(portal))
+
+
+def draw_light(win: pygame.Surface, portal: Portal, ticks: int) -> None:
+    """Draw the light of the portal as it looks `ticks` frames after its map started: in front of the
+    player and monsters."""
+    _, drawn, added = portal_images()
     image = (ticks // IMAGE_TICKS) % IMAGES
-    at = (portal.x - WIDTH // 2, portal.platform.y + LOWER - HEIGHT)
-    win.blit(shadow, at)
+    at = _top_left(portal)
     win.blit(drawn[image], at)
     win.blit(added[image], at, special_flags=pygame.BLEND_RGB_ADD)
+
+
+def _top_left(portal: Portal) -> tuple[int, int]:
+    return portal.x - WIDTH // 2, portal.platform.y + LOWER - HEIGHT
 
 
 @cache
