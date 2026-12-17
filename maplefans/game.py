@@ -135,6 +135,7 @@ class Game:
         if self.death_scene:
             self.death_scene.gravestone.draw(self.win)
         self.player.draw(self.win)
+        self.map.draw_monsters(self.win)  # in front of the player and the gravestone
         self.map.draw_portal_lights(self.win)  # in front of the monsters, the player and the gravestone
         for monster in self.map.monsters:
             if monster.provoked:

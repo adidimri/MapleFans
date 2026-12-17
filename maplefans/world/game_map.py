@@ -53,11 +53,13 @@ class GameMap:
         return None
 
     def draw(self, win: pygame.Surface) -> None:
-        """Draw the map, the shadows of its portals and its monsters. Their light comes later, in
-        `draw_portal_lights`, in front of the monsters and the player."""
+        """Draw the map and the shadows of its portals. The monsters and the portal light come later,
+        in `draw_monsters` and `draw_portal_lights`, in front of the player and the gravestone."""
         win.blit(assets.load_image(self.data.image), (0, self.data.image_y))
         for portal in self.data.portals:
             portal_light.draw_shadow(win, portal)
+
+    def draw_monsters(self, win: pygame.Surface) -> None:
         for monster in self.monsters:
             monster.draw(win)
 

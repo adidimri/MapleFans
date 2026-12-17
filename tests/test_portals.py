@@ -1,5 +1,6 @@
 """Portals between Henesys and Perion, in the real Game class with a window that is never shown."""
 import random
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pygame
@@ -536,9 +537,22 @@ def test_the_portal_light_is_drawn_in_front_of_the_world_and_behind_everything_o
     game.chat = SimpleNamespace(bubble="hi", open=True)
     game.player.damage_number = SimpleNamespace()
     game.draw()
-    assert drawn == ["shadow", "monster", "gravestone", "player", "light", "draw_monster_hud",
+    assert drawn == ["shadow", "gravestone", "player", "monster", "light", "draw_monster_hud",
                      "draw_speech_bubble", "draw_damage_number", "draw_chat_history", "status bar",
                      "draw_death_window"]
+
+
+def test_a_monster_shows_over_the_player(game):
+    stand_at(game, HENESYS_PORTAL)
+    game.map.data = replace(game.map.data, portals=())  # no light over them both
+    monster = harmful_monster_on_player(game)
+    game.draw()
+    with_monster = game.win.copy()
+    game.map.monsters.remove(monster)
+    game.draw()
+    game.player.draw(game.win)
+    monster.draw(game.win)
+    assert game.win.get_view("2").raw == with_monster.get_view("2").raw
 
 
 def test_the_light_is_drawn_at_35_percent_and_added_at_35_percent():
