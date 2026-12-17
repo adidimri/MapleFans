@@ -526,8 +526,8 @@ def test_the_portal_light_is_drawn_in_front_of_the_world_and_behind_everything_o
     monkeypatch.setattr(portal_light, "draw_light", lambda win, portal, ticks: drawn.append("light"))
     monkeypatch.setattr(Monster, "draw", lambda self, win: drawn.append("monster"))
     monkeypatch.setattr(type(game.player), "draw", lambda self, win: drawn.append("player"))
-    for name in ("draw_monster_hud", "draw_speech_bubble", "draw_damage_number", "draw_chat_history",
-                 "draw_death_window"):
+    for name in ("draw_monster_hud", "draw_speech_bubble", "draw_monster_damage_number", "draw_damage_number",
+                 "draw_chat_history", "draw_death_window"):
         monkeypatch.setattr(f"maplefans.game.{name}", lambda *args, name=name: drawn.append(name))
     monkeypatch.setattr(game.status_bar, "draw", lambda *args: drawn.append("status bar"))
     monster = harmful_monster_on_player(game)
@@ -536,9 +536,10 @@ def test_the_portal_light_is_drawn_in_front_of_the_world_and_behind_everything_o
                                        window_open=True, message="")
     game.chat = SimpleNamespace(bubble="hi", open=True)
     game.player.damage_number = SimpleNamespace()
+    game.map.damage_numbers.append(SimpleNamespace())
     game.draw()
     assert drawn == ["shadow", "gravestone", "player", "monster", "light", "draw_monster_hud",
-                     "draw_speech_bubble", "draw_damage_number", "draw_chat_history", "status bar",
+                     "draw_speech_bubble", "draw_monster_damage_number", "draw_damage_number", "draw_chat_history", "status bar",
                      "draw_death_window"]
 
 
