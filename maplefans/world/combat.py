@@ -46,9 +46,10 @@ def attack_monsters(player: Player, monsters: list[Monster]) -> None:
 
 def body_box(player: Player) -> pygame.Rect:
     """The part of the player that a monster has to touch. Lying prone, it is lower and reaches
-    back over the legs, up to `BODY_INSET` before the front of the body."""
+    back over the legs, up to `BODY_INSET` before the front of the body. A swing started while
+    lying prone shows the player standing, so it gets the standing box."""
     feet = player.y + STANDING_HEIGHT
-    if player.state is PlayerState.PRONE:
+    if player.state is PlayerState.PRONE and not player.attacking:
         width = player.width - BODY_INSET + PRONE_BACK
         left = player.x - PRONE_BACK if player.direction is Direction.RIGHT else player.x + BODY_INSET
         return pygame.Rect(left, feet - PRONE_HEIGHT, width, PRONE_HEIGHT)

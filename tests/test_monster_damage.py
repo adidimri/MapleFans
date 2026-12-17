@@ -138,3 +138,12 @@ def test_lying_prone_the_box_is_lower_and_covers_the_legs(player, hold, facing):
     assert hurts(player, monster_at(left - SNAIL.width)) and hurts(player, monster_at(right))
     assert not hurts(player, monster_at(left - SNAIL.width - 1))
     assert not hurts(player, monster_at(right + 1))
+
+
+def test_a_swing_started_lying_prone_has_the_standing_box(player, hold):
+    hold(1, down=True)
+    hold(1, down=True, attack=True)
+    assert player.state is PlayerState.PRONE and player.attacking
+    feet = player.y + STANDING_HEIGHT
+    assert hurts(player, monster_with_bottom_at(player.x, feet - BODY_HEIGHT))
+    assert not hurts(player, monster_at(player.x - PRONE_BACK - SNAIL.width))
