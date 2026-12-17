@@ -4,10 +4,14 @@ import pygame
 from maplefans.entities.damage_number import DamageNumber
 from maplefans.entities.entity import Direction, Entity
 from maplefans.entities.monster import Monster
-from maplefans.entities.player import Player
+from maplefans.entities.player import Player, PlayerState
+from maplefans.settings import STANDING_HEIGHT
 
 # The player's box also covers hair and sword. Their body is this much narrower on each side.
 BODY_INSET = 10
+BODY_HEIGHT = 50  # from the feet up: the face is in it, the hair is not
+PRONE_HEIGHT = 25  # from the feet up, while lying prone
+PRONE_BACK = 17  # while lying prone, the legs reach this far out behind the body
 
 
 def weapon_box(player: Player) -> pygame.Rect:
@@ -48,8 +52,15 @@ def attack_monsters(player: Player, monsters: list[Monster]) -> list[DamageNumbe
 
 
 def body_box(player: Player) -> pygame.Rect:
-    """The part of the player that a monster has to touch."""
-    return pygame.Rect(player.x + BODY_INSET, player.y, player.width - 2 * BODY_INSET, player.height)
+    """The part of the player that a monster has to touch. Lying prone, it is lower and reaches
+    back over the legs, up to `BODY_INSET` before the front of the body. A swing started while
+    lying prone shows the player standing, so it gets the standing box."""
+    feet = player.y + STANDING_HEIGHT
+    if player.state is PlayerState.PRONE and not player.attacking:
+        width = player.width - BODY_INSET + PRONE_BACK
+        left = player.x - PRONE_BACK if player.direction is Direction.RIGHT else player.x + BODY_INSET
+        return pygame.Rect(left, feet - PRONE_HEIGHT, width, PRONE_HEIGHT)
+    return pygame.Rect(player.x + BODY_INSET, feet - BODY_HEIGHT, player.width - 2 * BODY_INSET, BODY_HEIGHT)
 
 
 def push_direction(player: Player, monster: Monster) -> Direction:

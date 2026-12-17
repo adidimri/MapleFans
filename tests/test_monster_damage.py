@@ -6,7 +6,9 @@ from maplefans.data.maps import HENESYS
 from maplefans.data.monsters import BLUE_SNAIL, RED_SNAIL, SNAIL
 from maplefans.entities.entity import Direction
 from maplefans.entities.monster import APPEAR_TICKS, Monster
-from maplefans.world.combat import BODY_INSET, hurt_player
+from maplefans.entities.player import Player, PlayerState, Sex
+from maplefans.settings import STANDING_HEIGHT
+from maplefans.world.combat import BODY_HEIGHT, BODY_INSET, PRONE_BACK, PRONE_HEIGHT, hurt_player
 
 
 def monster_at(x: float, kind=SNAIL) -> Monster:
@@ -87,3 +89,61 @@ def test_standing_in_a_monster_hurts_every_second_and_a_half(player, hold):
             hurt_at.append(frame)
         hold(1)
     assert hurt_at == [0, 90, 180]
+
+
+def monster_with_bottom_at(x: float, bottom: float) -> Monster:
+    monster = monster_at(x)
+    monster.y = bottom - monster.height
+    return monster
+
+
+def hurts(player, monster: Monster) -> bool:
+    player.hp, player.safe_ticks = 50, 0
+    hurt_player(player, [monster])
+    return player.hp < 50
+
+
+def test_monster_on_the_hay_does_not_hurt_the_player_under_it():
+    player = Player(262, HENESYS.platforms[0], rng=random.Random(1))
+    hay = HENESYS.platforms[1]
+    for kind in (SNAIL, BLUE_SNAIL, RED_SNAIL):
+        monster = Monster(kind, hay, random.Random(1), HENESYS.platforms)
+        monster.x, monster.age = player.x, APPEAR_TICKS
+        assert not hurts(player, monster)
+
+
+@pytest.mark.parametrize("sex", list(Sex))
+def test_box_goes_from_the_feet_up_50_pixels(player, sex):
+    player.sex = sex
+    feet = player.y + STANDING_HEIGHT
+    assert hurts(player, monster_with_bottom_at(player.x, feet - BODY_HEIGHT))
+    assert not hurts(player, monster_with_bottom_at(player.x, feet - BODY_HEIGHT - 1))
+    assert hurts(player, monster_with_bottom_at(player.x, feet + SNAIL.height))
+    assert not hurts(player, monster_with_bottom_at(player.x, feet + SNAIL.height + 1))
+
+
+@pytest.mark.parametrize("facing", list(Direction))
+def test_lying_prone_the_box_is_lower_and_covers_the_legs(player, hold, facing):
+    player.direction = facing
+    hold(1, down=True)
+    assert player.state is PlayerState.PRONE and player.direction is facing
+    feet = player.y + STANDING_HEIGHT
+    middle = player.x + player.width / 2 - SNAIL.width / 2
+    assert hurts(player, monster_with_bottom_at(middle, feet - PRONE_HEIGHT))
+    assert not hurts(player, monster_with_bottom_at(middle, feet - PRONE_HEIGHT - 1))
+    # Facing right, the legs reach back to the left; facing left, it is the mirror image.
+    left, right = player.x - PRONE_BACK, player.x + player.width - BODY_INSET
+    if facing is Direction.LEFT:
+        left, right = player.x + BODY_INSET, player.x + player.width + PRONE_BACK
+    assert hurts(player, monster_at(left - SNAIL.width)) and hurts(player, monster_at(right))
+    assert not hurts(player, monster_at(left - SNAIL.width - 1))
+    assert not hurts(player, monster_at(right + 1))
+
+
+def test_a_swing_started_lying_prone_has_the_standing_box(player, hold):
+    hold(1, down=True)
+    hold(1, down=True, attack=True)
+    assert player.state is PlayerState.PRONE and player.attacking
+    feet = player.y + STANDING_HEIGHT
+    assert hurts(player, monster_with_bottom_at(player.x, feet - BODY_HEIGHT))
+    assert not hurts(player, monster_at(player.x - PRONE_BACK - SNAIL.width))
